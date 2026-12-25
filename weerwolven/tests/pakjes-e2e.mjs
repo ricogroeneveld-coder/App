@@ -40,6 +40,14 @@ await tv.getByText('Al verbonden: 2').waitFor()
 // Changing the seats afterwards must not hand a phone to someone else.
 await tv.getByRole('button', { name: `${namen[1]} eerder` }).click()
 await shot(tv, '1-start')
+// The waiting screen: opens from the menu, any key closes it.
+await tv.getByRole('button', { name: 'Kerstboom' }).click()
+await tv.getByText('Druk op een knop').waitFor()
+assert.equal(await tv.locator('.wachten .kerstbal').count(), namen.length)
+await shot(tv, '2-kerstboom')
+await tv.waitForTimeout(500)
+await tv.keyboard.press('Enter')
+await tv.locator('.wachten').waitFor({ state: 'detached' })
 await tv.getByRole('button', { name: 'Begin met 15 pakjes' }).click()
 let byPhone = 0, turns = 0, reloaded = false
 const begin = Date.now()

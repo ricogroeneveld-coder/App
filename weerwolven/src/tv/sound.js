@@ -190,7 +190,31 @@ export function createSound(textOf = lineText) {
     night = { src, lfo, g, timer }
   }
 
+  /** A wood fire: a low rumble with crackles. */
+  let vuur = null
+  function setFire(on) {
+    if (!ctx || !!vuur === on) return
+    if (!on) { clearInterval(vuur.timer); vuur.src.stop(); vuur = null; return }
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain()
+    src.buffer = noise
+    src.loop = true
+    f.type = 'lowpass'
+    f.frequency.value = 260
+    g.gain.setValueAtTime(0, ctx.currentTime)
+    g.gain.setTargetAtTime(0.3, ctx.currentTime, 0.8)
+    src.connect(f)
+    f.connect(g)
+    g.connect(ambience)
+    src.start()
+    const timer = setInterval(() => {
+      if (ctx.state !== 'running') return
+      for (let n = Math.floor(Math.random() * 4); n > 0; n--) burst(ctx.currentTime + Math.random() * 0.35, 0.15 + Math.random() * 0.5, 0.02 + Math.random() * 0.03, 1400 + Math.random() * 2200, 'bandpass')
+    }, 380)
+    vuur = { src, timer }
+  }
+
   return {
+    setFire,
     /** One soft music box note, that steps back when the narrator talks. */
     note(freq, delay, length, loud = 1) { if (ctx && ctx.state === 'running') { const t = ctx.currentTime + delay; tone(freq, t, 0.035 * loud, 0.004, length, 'sine', ambience); tone(freq * 3.01, t, 0.006 * loud, 0.002, length * 0.4, 'sine', ambience) } },
     speak,
@@ -201,7 +225,7 @@ export function createSound(textOf = lineText) {
     preloadName(name) { const clip = nameClip(name); if (clip) fetchClip(`naam/${clip}`).catch(() => {}) },
     hush() { if (speaking) { speaking.stop(); speaking = null } if (window.speechSynthesis) window.speechSynthesis.cancel() },
     pause(on) { if (ctx) (on ? ctx.suspend() : ctx.resume()) },
-    close() { setNight(false); if (ctx) ctx.close() },
+    close() { setNight(false); setFire(false); if (ctx) ctx.close() },
     get blocked() { return !!ctx && ctx.state !== 'running' },
   }
 }

@@ -3,7 +3,8 @@ import { createSession, savedGame } from './session.js'
 import { WORPEN } from './engine.js'
 import { LINES } from './lines.js'
 import { Pakje, Steen, Portret } from './Art.jsx'
-import { fotoVan } from './foto.js'
+import { Haard, Wachten } from './Haard.jsx'
+import { fotoVan, GEZIN } from './foto.js'
 import { Qr } from '../shared/Qr.jsx'
 import { useRemote } from '../shared/remote.js'
 import { keepAwake } from '../shared/awake.js'
@@ -132,16 +133,28 @@ export default function Tv() {
   const [sure, setSure] = useState(false)
   const session = useRef(null)
   useRemote()
+  // Nobody touches anything for three minutes, and no question is open: show the tree.
+  const rust = !!snap && !snap.ui.haard && (snap.state.fase !== 'spel' || snap.state.pauze)
+  useEffect(() => {
+    if (!rust) return undefined
+    let t
+    const opnieuw = () => { clearTimeout(t); t = setTimeout(() => session.current.haard(true), 180000) }
+    const soorten = ['keydown', 'click', 'input']
+    opnieuw()
+    soorten.forEach((s) => window.addEventListener(s, opnieuw))
+    return () => { clearTimeout(t); soorten.forEach((s) => window.removeEventListener(s, opnieuw)) }
+  }, [rust])
   const begin = (from) => { session.current = createSession({ saved: from, onChange: setSnap }); keepAwake() }
   if (!snap) return (
     <main className="tv welkom">
-      <svg viewBox="-330 -300 660 310" aria-hidden="true"><Stapel n={15} breedte={640} /></svg>
-      <h1>De Pakjesroof</h1>
-      <p>Dobbelen, roven en uitpakken. Zet het geluid van de tv aan.</p>
-      <div className="opties">
-        {saved && <button autoFocus onClick={() => begin(saved)}>Verder waar we waren</button>}
-        <button autoFocus={!saved} className={saved ? 'stil' : ''} onClick={() => begin(null)}>{saved ? 'Nieuw spel' : 'Naar het spel'}</button>
-      </div>
+      <Haard namen={saved ? saved.state.namen : GEZIN || []}>
+        <h1>De Pakjesroof</h1>
+        <p>Dobbelen, roven en uitpakken. Zet het geluid van de tv aan.</p>
+        <div className="opties">
+          {saved && <button autoFocus onClick={() => begin(saved)}>Verder waar we waren</button>}
+          <button autoFocus={!saved} className={saved ? 'stil' : ''} onClick={() => begin(null)}>{saved ? 'Nieuw spel' : 'Naar het spel'}</button>
+        </div>
+      </Haard>
     </main>
   )
   const { state, ui } = snap
@@ -165,7 +178,9 @@ export default function Tv() {
             {state.ronde === 2 && <button className="stil" onClick={() => send({ t: 'klok' })}>Laat de kerstklok nu luiden</button>}</div>
         </div>
       )}
+      {ui.haard && <Wachten namen={state.namen} onDicht={() => session.current.haard(false)} />}
       <nav>
+        <button onClick={() => session.current.haard(true)}>Kerstboom</button>
         {state.fase === 'spel' && !state.pauze && <button onClick={() => send({ t: 'pauze', aan: true })}>Pauze</button>}
         <button onClick={() => session.current.muziek()}>{ui.muziek ? 'Muziek uit' : 'Muziek aan'}</button>
         <button onClick={() => { const r = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else if (r.requestFullscreen) r.requestFullscreen().catch(() => {}) }}>Volledig scherm</button>

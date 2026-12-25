@@ -35,7 +35,7 @@ export function createSession({ saved, onChange }) {
   let code = saved ? saved.code : newCode()
   const sound = createSound(lineText)
   const music = createMusic(sound)
-  const ui = { online: false, base: '', rolt: false, muziek: true, start: 0 }
+  const ui = { online: false, base: '', rolt: false, muziek: true, haard: false, start: 0 }
   let host = null
   let told = 0
   let token = 0
@@ -49,7 +49,7 @@ export function createSession({ saved, onChange }) {
   function after() {
     if (closed) return
     save()
-    sound.pause(state.pauze)
+    sound.pause(state.pauze && !ui.haard)
     if (host) host.changed()
     const q = state.step
     if (q && q.nr !== told) { told = q.nr; token += 1; sound.hush(); tell(q, token) }
@@ -138,6 +138,13 @@ export function createSession({ saved, onChange }) {
   return {
     send(ev) { if (ev.t === 'start') state.namen.forEach((n) => sound.preloadName(n)); send(ev) },
     muziek() { ui.muziek = !ui.muziek; music.set(ui.muziek); emit() },
+    /** The waiting screen. In the middle of a game it also pauses. */
+    haard(aan) {
+      ui.haard = aan
+      if (aan && state.fase === 'spel') { sound.hush(); dispatch(state, { t: 'pauze', aan: true }) }
+      sound.setFire(aan)
+      after()
+    },
     close() { closed = true; token += 1; clearInterval(timer); clearInterval(saver); music.set(false); sound.hush(); sound.close(); if (host) host.close(); localStorage.removeItem(SAVE) },
   }
 }
