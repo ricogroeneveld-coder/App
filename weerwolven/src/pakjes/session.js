@@ -24,6 +24,9 @@ export function createSession({ saved, onChange }) {
   const wie = saved ? saved.wie : {}
   if (saved) { // a game from an earlier version of this page
     state.vragen = state.vragen || []
+    state.ster = state.ster || []
+    state.sterren = state.sterren || []
+    state.gein = state.gein || []
     state.sinds = state.sinds || 0
     state.post = state.post || 0
     for (const p of state.spelers) if (p.kaart === undefined) p.kaart = true

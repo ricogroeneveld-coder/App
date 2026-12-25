@@ -6,7 +6,7 @@
 //   { t: 'vraag' } waits for one of `opties`; `wie` is the player it is for
 //   { t: 'worp' }  dice are rolling; goes on when somebody taps 'Verder'
 //   { t: 'doe' }   runs a function from DO at once
-import { LINES, ANTWOORDEN } from './lines.js'
+import { LINES, ANTWOORDEN, GEIN, STER } from './lines.js'
 
 export const io = { rnd: Math.random }
 const dice = () => 1 + Math.floor(io.rnd() * 6)
@@ -27,7 +27,7 @@ export const WORPEN = {
 }
 
 export function createGame(names = ['Anna', 'Bram', 'Eva', 'Daan', 'Sofie']) {
-  return { fase: 'start', namen: names, per: 3, minuten: 38, eerlijk: true, spelers: [], berg: 0, ronde: 0, beurt: -1, links: 0, duur: 0, gewaarschuwd: 0, pauze: false, queue: [], step: null, nr: 0, taken: [], vragen: [], sinds: 0, post: 0, extra: false, gezegd: {}, prijzen: [] }
+  return { fase: 'start', namen: names, per: 3, minuten: 38, eerlijk: true, spelers: [], berg: 0, ronde: 0, beurt: -1, links: 0, duur: 0, gewaarschuwd: 0, pauze: false, queue: [], step: null, nr: 0, taken: [], vragen: [], gein: [], ster: [], sterren: [], sinds: 0, post: 0, extra: false, gezegd: {}, prijzen: [] }
 }
 
 const get = (s, id) => s.spelers.find((p) => p.id === id)
@@ -115,10 +115,18 @@ function weerbaar(s, id, v, soort) {
 const POST = {
   quiz(s) { const i = fresh(s.vragen, ANTWOORDEN.length); return [vraag(s, ['quiz', `pakjes.vraag.${i}`], { titel: 'Kerstvraag', tekst: LINES['pakjes.vraag'][i], groot: true, opties: [{ v: 'toon', label: 'Laat het antwoord zien' }], dan: 'quiz', mee: { i } })] },
   muziek: (s) => [zeg(s, 'muziekdoos', { titel: 'De muziekdoos', tekst: 'Allemaal één pakje in je hand. Druk op Verder en geef door, naar links.', scene: 'uitleg' }), zeg(s, 'muziekstop', { titel: 'Stop!', tekst: 'Wat je nu vasthoudt, is van jou.', scene: 'dans', duur: 9000 + io.rnd() * 12000 })],
-  foto: (s) => [vraag(s, 'foto', { titel: 'Kerstfoto', tekst: 'Kruip dicht bij elkaar. Truien in beeld!', opties: KLAAR })],
+  gein(s) {
+    const i = fresh(s.gein, GEIN.length)
+    return [vraag(s, `pakjes.gein.${i}`, { titel: GEIN[i][0], tekst: LINES['pakjes.gein'][i], groot: true, opties: KLAAR, ...(GEIN[i][1] && { dan: 'gein', mee: { i } }) })]
+  },
+  ster(s) {
+    const i = fresh(s.ster, STER.length), p = s.spelers[fresh(s.sterren, s.spelers.length)] // everybody gets a turn on stage
+    return [vraag(s, [`naam:${p.id}`, `pakjes.ster.${i}`], { wie: p.id, titel: `${p.naam}: ${STER[i][0]}`, tekst: LINES['pakjes.ster'][i], groot: true, opties: KLAAR, dan: 'ster', mee: { i } })]
+  },
+  foto: (s) => [vraag(s, 'foto', { titel: 'Kerstfoto', tekst: 'Pak de polaroidcamera en kruip dicht bij elkaar. Truien in beeld!', opties: KLAAR })],
   proost: (s) => [vraag(s, 'proost', { titel: 'Proost!', tekst: 'Kijk elkaar wel even aan.', opties: KLAAR })],
 }
-const ORDE = ['quiz', 'muziek', 'foto', 'quiz', 'proost', 'quiz', 'muziek', 'quiz']
+const ORDE = ['quiz', 'ster', 'gein', 'foto', 'ster', 'muziek', 'proost', 'gein', 'ster', 'quiz', 'gein', 'ster']
 
 /** What happens after a choice; `id` is the player, `v` the answer. */
 const DAN = {
@@ -141,6 +149,28 @@ const DAN = {
   },
   quiz(s, _, v, { i }) {
     first(s, vraag(s, [], { titel: ANTWOORDEN[i], tekst: 'Wie riep het als eerste?', opties: [...people(s.spelers), { v: 'niemand', label: 'Niemand' }], dan: 'quizwin' }))
+  },
+  gein(s, _, v, { i }) {
+    const [titel, wie, vraagWie] = GEIN[i]
+    first(s, vraag(s, [], { titel: vraagWie, tekst: titel, opties: [...people(s.spelers), { v: 'niemand', label: 'Niemand' }], dan: wie === 'winnaar' ? 'quizwin' : 'laatste' }))
+  },
+  ster(s, id, v, { i }) {
+    const p = get(s, id)
+    first(s, STER[i][1] === 'raden'
+      ? vraag(s, [], { titel: 'Wie raadde het?', tekst: `Dan krijgt ${p.naam} de gouden strik.`, opties: [...people(s.spelers.filter((x) => x.id !== id)), { v: 'niemand', label: 'Niemand' }], dan: 'geraden', mee: { id } })
+      : vraag(s, [], { titel: `Applaus voor ${p.naam}?`, tekst: 'De groep beslist.', opties: [{ v: 'ja', label: 'Ja, prachtig!' }, { v: 'nee', label: 'Nee, boe!' }], dan: 'applaus', mee: { id } }))
+  },
+  geraden(s, _, v, { id }) {
+    if (v === 'niemand') return
+    const p = get(s, v)
+    get(s, id).strik = true
+    if (!robbable(s, p).length) return nothing(s)
+    first(s, vraag(s, [`naam:${v}`, 'raak'], { wie: v, titel: `${p.naam}, van wie roof je?`, opties: people(robbable(s, p)), dan: 'roof' }))
+  },
+  applaus(s, _, v, { id }) { if (v === 'ja') DAN.quizwin(s, _, id) },
+  laatste(s, _, v) {
+    if (v === 'niemand') return
+    return get(s, v).n ? first(s, doe('arm', { id: v, lijn: 'mislukt' })) : nothing(s)
   },
   quizwin(s, _, v) {
     if (v === 'niemand') return
@@ -178,7 +208,7 @@ const DO = {
       const level = part < 0.15 ? 2 : part < 0.45 ? 1 : 0
       if (level > s.gewaarschuwd) { s.gewaarschuwd = level; s.queue.push(zeg(s, level === 1 ? 'halverwege' : 'bijna', { titel: level === 1 ? 'Voetstappen op de torentrap…' : 'Een hand aan het klokkentouw…', scene: 'spanning' })) }
     }
-    if (s.ronde === 2 && !s.extra && ++s.sinds > 5) {
+    if (s.ronde === 2 && !s.extra && ++s.sinds > 2) {
       s.sinds = 0
       let soort = ORDE[s.post++ % ORDE.length]
       if (soort === 'muziek' && s.spelers.some((p) => !p.n)) soort = 'quiz' // everybody needs one to pass on

@@ -48,6 +48,33 @@ export const LINES = {
   'pakjes.muziekstop': ['Stop! Het pakje dat je nu vasthoudt, is van jou.'],
   'pakjes.foto': ['Even stoppen met roven. Ga dicht bij elkaar zitten, en maak samen een foto.'],
   'pakjes.proost': ['Pak allemaal je glas. We proosten op elkaar, en op een mooi kerstfeest.'],
+  'pakjes.gein': [
+    'Raak allemaal je neus aan! Wie de laatste is, geeft een pakje weg.',
+    'Maak samen een foto, en trek allemaal je gekste gezicht.',
+    'Laat allemaal je sokken zien. De lelijkste sokken winnen, en mogen een pakje roven.',
+    'Kijk elkaar aan, zonder te lachen. Wie als eerste lacht, geeft een pakje weg.',
+    'Maak een foto als een deftige familie van honderd jaar geleden. Niemand mag lachen.',
+    'Doe allemaal een rendier na. Het beste rendier mag een pakje roven.',
+    'Vanaf nu is iedereen stil. Wie als eerste iets zegt, geeft een pakje weg.',
+    'Zing samen Jingle Bells, zo hoog als jullie kunnen.',
+    'Wijs op drie allemaal de grootste kerstgek aan. Wie de meeste vingers krijgt, mag een pakje roven.',
+    'Sta allemaal op! Wie het laatst staat, geeft een pakje weg.',
+    'Maak een foto met allemaal een pakje op je hoofd. Valt er een, dan moet het opnieuw.',
+    'Praat allemaal met een heel deftige stem, tot de volgende beurt voorbij is.',
+    'Pak de polaroidcamera! Doe samen een bekende meme na, en maak daar één foto van.',
+    'Pak de polaroidcamera! Iedereen doet de persoon links na. Je hebt maar één foto.',
+  ],
+  'pakjes.ster': [
+    'Beeld een bekende meme uit, helemaal zonder geluid. De rest raadt welke het is.',
+    'Doe iemand uit deze groep na. De rest raadt wie je bent.',
+    'Zing een stukje van een liedje. Krijg je applaus, dan mag je een pakje kiezen.',
+    'Beeld een film uit, zonder te praten. De rest raadt welke film het is.',
+    'Dans tien tellen lang, zonder muziek. Krijg je applaus, dan mag je een pakje kiezen.',
+    'Trek het gezicht van een emoji. De rest raadt welke je bent.',
+    'Verkoop een pakje, alsof je op de televisie bent. Krijg je applaus, dan mag je een pakje kiezen.',
+    'Doe een bekende Nederlander na. De rest raadt wie het is.',
+  ],
+  'pakjes.raak': ['Goed geraden! Jij mag een pakje roven. En wie het uitbeeldde, krijgt de gouden strik.'],
   'pakjes.vraag': [
     'Hoeveel rendieren trekken de slee van de kerstman, als Rudolf ook meedoet?',
     'In welk land werd het lied Stille Nacht voor het eerst gezongen?',
@@ -78,4 +105,8 @@ export const LINES = {
   ],
 }
 export const ANTWOORDEN = ['Negen', 'Oostenrijk', 'Home Alone', 'Vier', 'De maretak', 'Noorwegen', 'Goud, wierook en mirre', 'Vierentwintig', 'Bethlehem', 'Rood']
+/** Title of each `gein`, and who gets picked: the winner robs, the loser gives. */
+export const GEIN = [['Neus!', 'laatste', 'Wie was de laatste?'], ['Gekke bekken'], ['Lelijke sokken', 'winnaar', 'Wie heeft de lelijkste sokken?'], ['Niet lachen', 'laatste', 'Wie lachte het eerst?'], ['Deftige foto'], ['Rendierwedstrijd', 'winnaar', 'Wie was het beste rendier?'], ['Stille nacht', 'laatste', 'Wie zei er iets?'], ['Hoge noten'], ['De grootste kerstgek', 'winnaar', 'Wie kreeg de meeste vingers?'], ['Opstaan!', 'laatste', 'Wie stond het laatst?'], ['Pakje op je hoofd'], ['Deftig praten'], ['Polaroid: de meme'], ['Polaroid: wissel van persoon']]
+/** Title of each `ster`, one player performing: the others guess, or clap. */
+export const STER = [['Meme zonder geluid', 'raden'], ['Wie ben ik?', 'raden'], ['Zing voor je cadeau', 'applaus'], ['Filmhint', 'raden'], ['Dansvloer', 'applaus'], ['Levende emoji', 'raden'], ['Tv-verkoper', 'applaus'], ['Bekende Nederlander', 'raden']]
 export const lineText = (ref) => { const i = ref.lastIndexOf('.'); return LINES[ref.slice(0, i)][Number(ref.slice(i + 1))] }
