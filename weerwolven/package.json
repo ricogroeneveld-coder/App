@@ -1,0 +1,32 @@
+{
+  "name": "weerwolven",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "local": "node server/local.mjs",
+    "feest": "vite build && node server/local.mjs",
+    "test": "node --test --test-force-exit tests/engine.test.mjs tests/net.test.mjs",
+    "test:e2e": "node tests/e2e.mjs"
+  },
+  "dependencies": {
+    "@fontsource/alegreya-sans": "^5.3.1",
+    "@fontsource/im-fell-dw-pica": "^5.3.1",
+    "@supabase/realtime-js": "^2.121.0",
+    "nosleep.js": "^0.12.0",
+    "qrcode-generator": "^2.0.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tweetnacl": "^1.0.3",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-legacy": "^6.1.1",
+    "@vitejs/plugin-react": "^4.7.0",
+    "playwright": "^1.66.1",
+    "terser": "^5.44.0",
+    "vite": "^6.4.1"
+  }
+}

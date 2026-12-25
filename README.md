@@ -12,6 +12,9 @@ and chat all sync in real time via Supabase Realtime. Signing in
 top, for anyone who wants an account — see "Optional sign-in" below for why
 it's optional rather than required.
 
+> The `weerwolven/` folder holds a separate game (Werewolf on the TV, with
+> phones as controllers). It has its own README, dependencies and build.
+
 ## 1. Create a Supabase project
 
 1. Go to [supabase.com](https://supabase.com) and create a new project (the

@@ -1,0 +1,233 @@
+/* Delft blue. By day: cobalt drawings on tin white. By night: the same tile
+   in negative. Red only for blood, lamp yellow only for lit windows.
+   TV rules avoid flex gap, inset, aspect-ratio and clamp(): 2020 TV browsers
+   don't have them. */
+:root {
+  --klei: #f5f2e8;
+  --klei-2: #e6e3d6;
+  --inkt: #14307a;
+  --kobalt: #1d3f94;
+  --nacht: #0e1c4a;
+  --nacht-2: #182c66;
+  --bleek: #c9d5f0;
+  --lamp: #f0bf4c;
+  --bloed: #b8301f;
+  --kop: 'IM Fell DW Pica', 'Times New Roman', serif;
+  --lijf: 'Alegreya Sans', 'Segoe UI', sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body, #root { height: 100%; margin: 0; }
+body { background: var(--nacht); color: var(--inkt); font: 400 18px/1.45 var(--lijf); }
+h1, h2, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+h1, h2 { font-family: var(--kop); font-weight: 400; line-height: 1.1; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; touch-action: manipulation; }
+.tegel { display: block; width: 100%; height: auto; }
+.omgedraaid { animation: draai 0.45s ease-out; }
+@keyframes draai { from { transform: rotateY(88deg); } }
+
+/* ── TV ─────────────────────────────────────────────────────────────── */
+.tv, .poort { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; overflow: hidden; font-size: 1.5vw; }
+.poort { background: var(--klei); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: max(17px, 1.5vw); padding: 24px; }
+.poort .tegel { width: 11em; box-shadow: 0 0.3em 1.2em rgba(20, 48, 122, 0.25); }
+.poort h1 { font-size: 4em; margin: 0.35em 0 0.1em; }
+.poort p { max-width: 32em; margin-bottom: 1.4em; }
+.poort .knoppen > * { margin: 0 0.4em 0.6em; }
+.poort button:not(.link) { background: var(--kobalt); color: var(--klei); padding: 0.7em 1.5em; font-weight: 700; border-radius: 3px; }
+.poort button.stil { background: transparent; color: var(--kobalt); box-shadow: inset 0 0 0 2px var(--kobalt); }
+.link { text-decoration: underline; text-underline-offset: 3px; padding: 0.7em; opacity: 0.8; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
+.tv button:focus, .poort button:focus { outline: 0.2em solid var(--lamp); outline-offset: 0.15em; }
+
+.tv { background: var(--lucht); color: var(--lijn); transition: background-color 1s, color 0.3s 0.35s; }
+.tv.dag { --lucht: #f5f2e8; --lijn: #14307a; --gevel: #fbf9f2; --ruit: #b9c6e4; --deur: #1d3f94; --land: #dfe3e6; --ver: #ebebe4; background-color: #f5f2e8; }
+.tv.nacht { --lucht: #0e1c4a; --lijn: #a9bbe6; --gevel: #142557; --ruit: #0a1538; --deur: #0a1538; --land: #101f50; --ver: #122459; background-color: #0e1c4a; }
+.tv.schemer { --lucht: #1d3f94; --lijn: #dbe4f7; --gevel: #274ba6; --ruit: #f0bf4c; --deur: #14307a; --land: #193784; --ver: #21459d; background-color: #1d3f94; }
+.dorp { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.dorp .lijn { fill: none; stroke: var(--lijn); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; transition: stroke 2s; }
+.dorp .dun { stroke-width: 1.3; }
+.dorp .dijk { fill: var(--land); stroke: var(--lijn); stroke-width: 1.5; transition: fill 2.5s; }
+.dorp .dijk.ver { fill: var(--ver); stroke-opacity: 0.4; }
+.silhouet { fill: var(--ver); transition: fill 2.5s; }
+.gevel { fill: var(--gevel); transition: fill 2s; }
+.ruit { fill: var(--ruit); transition: fill 1.2s var(--wacht, 0s); }
+.deur { fill: var(--deur); transition: fill 2s; }
+.sterren { fill: #dbe4f7; opacity: 0; transition: opacity 3s; }
+.maan { fill: #f5f2e8; opacity: 0; transition: opacity 2.5s; }
+.maan path { fill: #1d3f94; fill-opacity: 0.18; }
+.zon { fill: none; stroke: var(--lijn); stroke-width: 2.5; stroke-linecap: round; opacity: 0; transition: opacity 2.5s; }
+.wolken { fill: none; stroke: var(--lijn); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity 2.5s; }
+.nacht .sterren, .nacht .maan, .schemer .maan { opacity: 1; }
+.schemer .sterren { opacity: 0.5; }
+.dag .zon { opacity: 0.8; }
+.dag .wolken { opacity: 0.45; }
+.wieken { animation: wiek 26s linear infinite; }
+@keyframes wiek { to { transform: rotate(360deg); } }
+
+.huis .binnen { animation: bouw 0.7s ease-out; transform-origin: 50px 150px; }
+@keyframes bouw { from { transform: scaleY(0); } 70% { transform: scaleY(1.05); } }
+.naam { font: 700 15px var(--lijf); fill: var(--lijn); text-anchor: middle; }
+.stemmers { font: 500 9.5px var(--lijf); fill: var(--lijn); text-anchor: middle; opacity: 0.85; }
+.huis.weg .naam { opacity: 0.45; }
+.dood .gevel { fill: var(--land); }
+.dood .ruit, .dood .deur { fill: var(--lijn); fill-opacity: 0.35; }
+.dood .naam { opacity: 0.6; text-decoration: line-through; }
+.planken { stroke: var(--bloed); stroke-width: 5; stroke-linecap: round; fill: none; }
+.nacht .planken { stroke: #7d3440; }
+.aangewezen .binnen { animation: wijs 0.9s ease-in-out 2; }
+@keyframes wijs { 50% { transform: scale(1.12); } }
+.aangewezen .naam { font-size: 17px; }
+.keten path { fill: none; stroke: #b98a1d; stroke-width: 3.5; }
+.keten circle { fill: var(--lamp); stroke: #8a6410; stroke-width: 1.5; }
+.klaar circle { fill: var(--kobalt); }
+.klaar path { fill: none; stroke: var(--klei); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.stemmen circle { fill: var(--bloed); }
+.stemmen text { fill: var(--klei); font: 700 24px var(--lijf); text-anchor: middle; }
+
+.lobby { position: absolute; top: 6vh; left: 15vw; right: 6vw; display: flex; align-items: center; }
+.qr { flex: none; width: 20vw; height: 20vw; }
+.lobby-tekst { margin-left: 3vw; }
+.lobby h1 { font-size: 5vw; }
+.uitnodiging { max-width: 30em; margin-top: 0.3em; }
+.kamercode { font: 400 6.4vw/1.1 var(--kop); letter-spacing: 0.14em; color: var(--lamp); }
+.lobby-status { font-weight: 500; }
+
+.toneel { position: absolute; top: 6vh; left: 16vw; right: 16vw; text-align: center; }
+.ronde { font-weight: 500; opacity: 0.8; margin-bottom: 0.8em; }
+.verteller { font: 400 3.1vw/1.22 var(--kop); text-wrap: balance; max-width: 23em; margin: 0 auto; }
+.lang .verteller { font-size: 2.7vw; }
+.wie { font: 400 6.6vw/1.05 var(--kop); color: var(--bloed); margin: 0.04em 0; }
+.tv[data-stap="burgemeester"] .wie { color: inherit; }
+.nacht .wie { color: #ee8a78; }
+.spraak { animation: op 0.6s ease-out; }
+@keyframes op { from { opacity: 0; transform: translateY(0.4em); } }
+.met-tegel { display: flex; align-items: center; justify-content: center; text-align: left; }
+.met-tegel .tegel { flex: none; width: 17vw; margin-right: 3vw; box-shadow: 0 0.4vw 1.6vw rgba(20, 48, 122, 0.3); }
+.met-tegel .verteller { margin: 0; max-width: 13em; }
+.tijd { font: 400 11vw/0.95 var(--kop); font-variant-numeric: lining-nums tabular-nums; }
+.klok-tekst { font: 400 2.8vw/1.2 var(--kop); }
+
+.finale { position: absolute; top: 5vh; left: 7vw; right: 7vw; text-align: center; }
+.finale h1 { font-size: 5.4vw; }
+.verloop { margin-top: 1.4vw; max-height: 34vh; overflow: hidden; column-width: 20vw; column-gap: 2vw; text-align: left; font-size: 1.15vw; line-height: 1.35; }
+.verloop section { break-inside: avoid; page-break-inside: avoid; margin-bottom: 0.8em; }
+.verloop h2 { font-size: 1.35em; }
+.pauze { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: rgba(14, 28, 74, 0.82); color: var(--klei); font: 400 9vw var(--kop); }
+.storing { position: absolute; bottom: 7vh; left: 0; right: 0; text-align: center; font-weight: 700; }
+.tv-knoppen { position: absolute; top: 3vh; right: 2.5vw; text-align: right; font-size: 1.05vw; }
+.tv-knoppen button { padding: 0.35em 0.7em; margin-left: 0.4em; border-radius: 3px; opacity: 0.55; }
+.tv-knoppen button:hover, .tv-knoppen button:focus { opacity: 1; }
+.pauze ~ .tv-knoppen { color: var(--klei); }
+
+/* ── phone ──────────────────────────────────────────────────────────── */
+.tel { --grond: var(--klei); --tekst: var(--inkt); --vlak: #fbf9f2; --rand: #b4c0de; --knop: var(--kobalt); --knoptekst: var(--klei);
+  min-height: 100%; background: var(--grond); color: var(--tekst); padding: 14px 18px calc(24px + env(safe-area-inset-bottom)); padding-top: calc(14px + env(safe-area-inset-top)); max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; -webkit-user-select: none; user-select: none; }
+/* As dark as it can be while readable: a bright phone gives its owner away. */
+.tel.nacht { --grond: #050a1c; --tekst: #8d9fce; --vlak: #0b1430; --rand: #26366a; --knop: #26407f; --knoptekst: #ccd7f2; }
+.tel.nacht .tegel { filter: brightness(0.62); }
+.tel h1 { font-size: 34px; }
+.tel h2 { font-size: 23px; margin: 18px 0 8px; }
+.tel header { display: flex; justify-content: space-between; align-items: center; min-height: 40px; margin-bottom: 12px; }
+.mijn-naam { font-weight: 700; }
+.mijn-naam em { font-style: normal; font-weight: 400; margin-left: 8px; opacity: 0.8; }
+.klein { padding: 8px 12px; border-radius: 3px; box-shadow: inset 0 0 0 1.5px var(--rand); }
+.melding { background: var(--vlak); border-radius: 3px; box-shadow: inset 0 0 0 1.5px var(--bloed); padding: 10px 14px; margin-bottom: 14px; }
+.zacht { opacity: 0.8; }
+.fout { color: var(--bloed); }
+.tel section { flex: 1; display: flex; flex-direction: column; }
+.tel section > button:not(.naamknop):not(.link):not(.omslag), .instellingen > button, .tel form > button:not(.link), .vel button:not(.link):not(.naamknop), .instellingen details > button {
+  display: block; width: 100%; min-height: 54px; padding: 12px 16px; margin-top: 12px; border-radius: 3px; background: var(--knop); color: var(--knoptekst); font-weight: 700; font-size: 19px; }
+.tel section > button.bloed:not(.link) { background: var(--bloed); color: var(--klei); }
+.tel.nacht section > button.bloed:not(.link) { background: #6f2620; color: #f0cfc8; }
+.tel button.stil:not(.link):not(.naamknop) { background: transparent !important; color: var(--tekst) !important; box-shadow: inset 0 0 0 1.5px var(--rand); }
+.tel button:disabled { opacity: 0.5; cursor: default; }
+.tel section > .vast { position: -webkit-sticky; position: sticky; bottom: calc(14px + env(safe-area-inset-bottom)); margin-top: auto !important; box-shadow: 0 0 0 10px var(--grond); }
+.vraag { position: relative; margin-bottom: 16px; padding-right: 66px; }
+.vraag p { margin-top: 6px; }
+.tel-klok { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 20px; }
+.vraag .tel-klok { position: absolute; top: 5px; right: 0; }
+.haast { color: var(--bloed); }
+.nacht .haast { color: #d5705f; }
+.namen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 22px; }
+.naamknop { min-height: 58px; padding: 8px 12px; border-radius: 3px; background: var(--vlak); box-shadow: inset 0 0 0 1.5px var(--rand); font-size: 19px; font-weight: 500; text-align: left; overflow-wrap: anywhere; }
+.naamknop small { font-weight: 400; font-size: 14px; }
+.naamknop .wolfstem { display: block; }
+.naamknop[aria-pressed="true"] { background: var(--knop); color: var(--knoptekst); box-shadow: none; }
+.naamknop.breed { display: block; width: 100%; }
+.naamknop.niemand { margin: -12px 0 22px; }
+.rust { justify-content: center; text-align: center; align-items: center; }
+.rust p { margin-top: 8px; max-width: 24em; }
+.onthulling { text-align: center; margin: auto 0; padding-bottom: 20px; }
+.onthulling .tegel { width: 58%; max-width: 240px; margin: 0 auto; }
+.onthulling h2 { font-size: 30px; margin: 16px 0 4px; }
+
+.deur-scherm { justify-content: center; }
+.deur-scherm h1 { text-align: center; font-size: 46px; margin: 14px 0 18px; }
+.wacht { text-align: center; }
+.wacht h1 { font-size: 34px; }
+.wacht button { min-height: 50px; padding: 10px 22px; border-radius: 3px; margin-top: 20px; }
+.kop-tegel { width: 124px; margin: 0 auto; box-shadow: 0 4px 16px rgba(20, 48, 122, 0.22); }
+.deur-scherm label { display: block; font-weight: 500; margin-bottom: 14px; }
+.deur-scherm input { display: block; width: 100%; min-height: 54px; margin-top: 4px; padding: 8px 14px; font-size: 22px; border: 1.5px solid #8495c4; border-radius: 3px; background: #fff; -webkit-user-select: text; user-select: text; }
+.deur-scherm .code { font: 400 32px var(--kop); letter-spacing: 0.25em; }
+.tel .link { display: block; margin: 12px auto 0; }
+
+.kaart { text-align: center; }
+.kaart .tel-klok { align-self: flex-end; }
+.omslag { display: block; width: 74%; max-width: 300px; margin: 6px auto 18px; padding: 0; touch-action: none; -webkit-touch-callout: none; }
+.kaart-tekst { min-height: 190px; }
+.kaart-tekst p { margin-top: 8px; }
+.kaart-knop { position: -webkit-sticky; position: sticky; bottom: 0; margin: 22px -18px calc(-24px - env(safe-area-inset-bottom)); padding: 16px 16px calc(18px + env(safe-area-inset-bottom)); background: var(--klei-2); touch-action: none; -webkit-touch-callout: none; }
+.kaart-knop ~ .vast { bottom: 80px; }
+.tel.dag section > .vast { bottom: 74px; }
+.tel.dag .lobby-tel .vast { bottom: auto; }
+.kijkje { position: fixed; top: 0; left: 0; right: 0; bottom: 62px; z-index: 5; background: var(--klei); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; pointer-events: none; }
+.kijkje .tegel { width: 60%; max-width: 260px; }
+.kijkje h2 { font-size: 34px; }
+
+.mijn-huis { display: flex; align-items: center; margin-bottom: 14px; }
+.mijn-huis svg { flex: none; width: 84px; margin-right: 18px; --gevel: #fbf9f2; --ruit: #f0bf4c; --deur: #1d3f94; }
+.mijn-huis .lijn { fill: none; stroke: var(--kobalt); stroke-width: 2; stroke-linejoin: round; }
+.mijn-huis .dun { stroke-width: 1.3; }
+.bewoners { display: flex; flex-wrap: wrap; margin: 0 -4px 6px; }
+.bewoners li { display: flex; align-items: center; margin: 4px; padding: 0 12px; min-height: 40px; border-radius: 3px; background: var(--vlak); box-shadow: inset 0 0 0 1.5px var(--rand); }
+.bewoners li.weg { opacity: 0.5; }
+.bewoners small { margin-left: 6px; opacity: 0.75; }
+.weghaal { font-size: 22px; min-width: 40px; min-height: 40px; margin: 0 -12px 0 2px; }
+.instellingen summary, .rollen summary { padding: 14px 0; font-weight: 700; cursor: pointer; }
+.vink, .teller { display: flex; align-items: center; min-height: 54px; border-top: 1px solid var(--rand); }
+.vink input { width: 24px; height: 24px; margin: 0 14px 0 0; accent-color: var(--kobalt); flex: none; }
+.vink small { display: block; font-size: 15px; opacity: 0.8; line-height: 1.25; padding-bottom: 4px; }
+.vink span { font-weight: 500; }
+.teller span { flex: 1; font-weight: 500; }
+.teller b { min-width: 36px; text-align: center; font-size: 22px; }
+.teller button { width: 46px; height: 46px; font-size: 24px; border-radius: 3px; box-shadow: inset 0 0 0 1.5px var(--rand); }
+.keuze { border: 0; border-top: 1px solid var(--rand); padding: 10px 0; margin: 0; }
+.keuze legend { font-weight: 500; float: left; width: 100%; padding: 0 0 8px; }
+.keuze div { display: flex; clear: both; }
+.keuze button { flex: 1; min-height: 46px; box-shadow: inset 0 0 0 1.5px var(--rand); margin-left: -1.5px; }
+.keuze button[aria-pressed="true"] { background: var(--knop); color: var(--knoptekst); }
+.rollen div { display: flex; align-items: center; margin-bottom: 14px; }
+.rollen .tegel { flex: none; width: 72px; margin-right: 14px; }
+.rollen p { font-size: 16px; line-height: 1.35; }
+.rollen b { display: block; font-size: 18px; }
+.geheimen { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; margin: 20px 0; text-align: left; }
+.geheimen li { display: flex; align-items: center; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.geheimen .tegel { flex: none; width: 54px; margin-right: 10px; }
+.geheimen small { display: block; font-weight: 400; font-size: 15px; }
+.geheimen .dood { opacity: 0.55; }
+.vel { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 10; background: rgba(5, 10, 28, 0.6); display: flex; align-items: flex-end; justify-content: center; }
+.vel > div { width: 100%; max-width: 560px; max-height: 88%; overflow-y: auto; background: var(--grond); padding: 20px 18px calc(16px + env(safe-area-inset-bottom)); }
+.vel h2:first-child { margin-top: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition-duration: 0.01s !important; }
+}
+
+/* The story of the game needs the sky to itself. */
+.fase-over .zon, .fase-over .wolken, .fase-over .maan { opacity: 0; }
+.verloop.lang { font-size: 0.95vw; column-width: 17vw; }
+.verslag { width: 100%; text-align: left; margin-bottom: 8px; }
+.verslag summary { padding: 12px 0; font-weight: 700; cursor: pointer; }
+.verslag p { max-width: none; margin-top: 4px; }
