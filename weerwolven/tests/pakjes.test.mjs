@@ -7,7 +7,7 @@ import { LINES, lineText } from '../src/pakjes/lines.js'
 function seed(a) { io.rnd = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
 
 test('duizend kerstavonden: geen pakje raakt zoek, en iedereen eindigt gelijk', () => {
-  const seen = new Set()
+  const seen = new Set(), post = new Set()
   let turns = 0, berg = 0
   for (let g = 0; g < 1000; g++) {
     seed(g)
@@ -22,6 +22,7 @@ test('duizend kerstavonden: geen pakje raakt zoek, en iedereen eindigt gelijk', 
       assert.ok(s.berg >= 0 && s.spelers.every((p) => p.n >= 0))
       if (q.dan === 'roof' || q.dan === 'geruild') for (const o of q.opties) { const p = s.spelers.find((x) => x.id === o.v); assert.ok(p.n > 0 && !p.strik) }
       if (q.t === 'worp' && !q.duel && s.ronde === 2) seen.add(q.ogen[0] + q.ogen[1])
+      if (q.titel && q.t !== 'worp') post.add(q.dan === 'verweer' ? 'nee' : q.scene || q.titel)
       if (q.dan === 'gooi') { turns++; if (s.ronde === 1) berg++ }
       if (q.t === 'vraag') { for (let k = 0; k < 30; k++) dispatch(s, { t: 'tijd', ms: 1000 }); assert.ok(q.opties.length); dispatch(s, { t: 'kies', nr: q.nr, v: q.opties[Math.floor(io.rnd() * q.opties.length)].v }) }
       else dispatch(s, { t: 'door', nr: q.nr })
@@ -32,6 +33,7 @@ test('duizend kerstavonden: geen pakje raakt zoek, en iedereen eindigt gelijk', 
     assert.equal(s.step.scene, 'einde')
     assert.ok(s.spelers.every((p) => p.n === 3))
   }
+  for (const x of ['nee', 'Kerstvraag', 'dans', 'Kerstfoto', 'Proost!']) assert.ok(post.has(x), x)
   assert.equal(seen.size, Object.keys(WORPEN).length)
   console.log(`# beurten per spel ${(turns / 1000).toFixed(0)}, waarvan berg ${(berg / 1000).toFixed(0)}`)
 })
@@ -47,6 +49,22 @@ test('dubbel tikken, pauze en een oude knop doen niets', () => {
   const now = s.step.nr
   dispatch(s, { t: 'kies', nr, v: 'klaar' }); dispatch(s, { t: 'door', nr })
   assert.equal(s.step.nr, now)
+})
+
+test('een nee-kaart houdt een roof tegen, maar maar één keer', () => {
+  seed(3)
+  const s = createGame()
+  dispatch(s, { t: 'start' })
+  s.ronde = 2; s.links = s.duur = 1e9
+  s.spelers.forEach((p) => { p.n = 3 })
+  const roof = () => { s.queue = []; s.step = { t: 'vraag', nr: ++s.nr, wie: 's0', dan: 'roof', opties: [{ v: 's1' }] }; dispatch(s, { t: 'kies', nr: s.nr, v: 's1' }) }
+  roof()
+  assert.equal(s.step.dan, 'verweer')
+  assert.equal(s.step.wie, 's1')
+  dispatch(s, { t: 'kies', nr: s.step.nr, v: 'nee' })
+  assert.deepEqual([s.spelers[0].n, s.spelers[1].n], [3, 3])
+  roof()
+  assert.deepEqual([s.spelers[0].n, s.spelers[1].n], [4, 2])
 })
 
 test('elke zin van De Pakjesroof heeft een opname', () => {

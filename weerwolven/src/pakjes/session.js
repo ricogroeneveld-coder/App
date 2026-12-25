@@ -20,7 +20,15 @@ export function savedGame() {
 export function createSession({ saved, onChange }) {
   const state = saved ? saved.state : createGame(GEZIN)
   const keys = saved ? saved.keys : newKeys()
-  const wie = saved ? saved.wie : {} // phone id -> the players it is for
+  // Phone id -> the names it is for. Names, because the order may still change.
+  const wie = saved ? saved.wie : {}
+  if (saved) { // a game from an earlier version of this page
+    state.vragen = state.vragen || []
+    state.sinds = state.sinds || 0
+    state.post = state.post || 0
+    for (const p of state.spelers) if (p.kaart === undefined) p.kaart = true
+    for (const id of Object.keys(wie)) wie[id] = wie[id].map((x) => (state.spelers.find((p) => p.id === x) || { naam: x }).naam)
+  }
   let code = saved ? saved.code : newCode()
   const sound = createSound(lineText)
   const music = createMusic(sound)
@@ -50,7 +58,8 @@ export function createSession({ saved, onChange }) {
   }
   async function tell(q, t) {
     ui.start = Date.now()
-    ui.rolt = q.t === 'worp'
+    ui.rolt = q.t === 'worp' || q.scene === 'dans'
+    music.set(ui.muziek)
     if (q.t === 'worp') {
       sound.effect('dobbel')
       await rest(1500, t)
@@ -59,6 +68,16 @@ export function createSession({ saved, onChange }) {
       sound.effect('klop')
       if (host) host.changed()
       return emit()
+    }
+    if (q.scene === 'dans') {
+      music.set(true, true)
+      await rest(q.duur, t)
+      if (!live(t)) return
+      music.set(false)
+      ui.rolt = false
+      sound.effect('dreun')
+      if (host) host.changed()
+      emit()
     }
     const fx = { klok: 'kerstklok', spanning: 'hartslag', einde: 'winst', uitleg: 'bellen' }[q.scene]
     if (fx) sound.effect(fx)
@@ -80,19 +99,20 @@ export function createSession({ saved, onChange }) {
   /** A phone sees the question, and buttons when the question is for it. */
   function viewFor(id) {
     const q = state.step
+    const naam = (x) => (state.spelers.find((p) => p.id === x) || {}).naam
     const mine = wie[id] || []
-    const taken = Object.keys(wie).some((x) => q && wie[x].includes(q.wie))
-    const may = q && !state.pauze && !ui.rolt && state.fase === 'spel' && mine.length > 0 && (!q.wie || mine.includes(q.wie) || !taken)
+    const taken = Object.keys(wie).some((x) => q && wie[x].includes(naam(q.wie)))
+    const may = q && !state.pauze && !ui.rolt && state.fase === 'spel' && mine.length > 0 && (!q.wie || mine.includes(naam(q.wie)) || !taken)
     return {
-      fase: state.fase, pauze: state.pauze, namen: state.namen.map((naam, i) => ({ id: `s${i}`, naam })).filter((x) => x.naam.trim()), mij: mine,
+      fase: state.fase, pauze: state.pauze, namen: state.namen.map((n) => n.trim()).filter(Boolean).map((n) => ({ id: n, naam: n })), ik: mine, mij: state.spelers.filter((p) => mine.includes(p.naam)).map((p) => p.id),
       spelers: state.spelers.map((p) => ({ id: p.id, naam: p.naam, n: p.n })),
-      titel: q ? q.titel || (q.ogen ? (ui.rolt ? 'De stenen rollen…' : `Gegooid: ${q.ogen.join(q.duel ? ' tegen ' : ' en ')}`) : '') : '', tekst: q ? (q.taak === undefined ? q.tekst || '' : LINES['pakjes.taak'][q.taak]) : '',
+      titel: q && q.scene === 'dans' && ui.rolt ? 'Doorgeven!' : q ? q.titel || (q.ogen ? (ui.rolt ? 'De stenen rollen…' : `Gegooid: ${q.ogen.join(q.duel ? ' tegen ' : ' en ')}`) : '') : '', tekst: q ? (q.taak === undefined ? q.tekst || '' : LINES['pakjes.taak'][q.taak]) : '',
       wie: q ? q.wie || null : null, nr: q ? q.nr : 0, opties: may ? q.opties || VERDER : [],
     }
   }
   function phone(ev) {
     if (closed || ev.t !== 'input' || !ev.value) return
-    if (Array.isArray(ev.value.ik)) { wie[ev.id] = ev.value.ik.filter((x) => /^s\d+$/.test(x)).slice(0, 12); return after() }
+    if (Array.isArray(ev.value.ik)) { wie[ev.id] = ev.value.ik.filter((x) => state.namen.some((n) => n.trim() === x)).slice(0, 12); return after() }
     if (viewFor(ev.id).opties.some((o) => o.v === ev.value.v)) send({ t: ev.value.v === 'verder' ? 'door' : 'kies', nr: ev.step, v: ev.value.v })
   }
   // Phones are a bonus: without a connection the TV plays on alone.

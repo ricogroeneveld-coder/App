@@ -11,13 +11,13 @@ const SONGS = [
 ]
 
 export function createMusic(sound) {
-  let timer, song = 0, i = 0
+  let timer, song = 0, i = 0, luid = false
   const next = () => {
     const { beat, notes } = SONGS[song]
     if (i >= notes.length) { i = 0; song = (song + 1) % SONGS.length; timer = setTimeout(next, 6000); return }
     const [f, b] = notes[i++]
-    sound.note(f, 0.03, 0.5 + b * beat)
+    sound.note(f, 0.03, 0.5 + b * beat, luid ? 4 : 1)
     timer = setTimeout(next, b * beat * 1000)
   }
-  return { set(on) { if (!on) { clearTimeout(timer); timer = null } else if (!timer) next() } }
+  return { set(on, hard = false) { luid = hard; if (!on) { clearTimeout(timer); timer = null } else if (!timer) next() } }
 }

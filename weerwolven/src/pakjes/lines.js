@@ -39,6 +39,27 @@ export const LINES = {
   'pakjes.kansjij': ['Wil je alles houden, of wil je nog ruilen?', 'Dit is jouw laatste kans om te ruilen.', 'Ben je tevreden, of wil je toch nog ruilen?'],
   'pakjes.kansruil': ['Er wordt geruild! Kies maar uit.'],
   'pakjes.einde': ['Dat was de pakjesroof. Wat je nu hebt, is van jou. Vrolijk kerstfeest, allemaal.'],
+  'pakjes.neeuitleg': ['Iedereen krijgt één nee-kaart. Daarmee mag je één keer weigeren, als iemand van je wil roven of met je wil ruilen. Gebruik hem slim.'],
+  'pakjes.neekaart': ['Laat je dit gebeuren? Of gebruik je jouw nee-kaart?', 'Pas op je pakjes. Zeg je ja, of zeg je nee?'],
+  'pakjes.geblokt': ['Nee is nee! Alles blijft liggen waar het ligt.'],
+  'pakjes.quiz': ['Tijd voor een kerstvraag. Wie het antwoord als eerste roept, mag een pakje roven.'],
+  'pakjes.quizwin': ['Dat is goed! Van wie wil jij een pakje roven?'],
+  'pakjes.muziekdoos': ['De muziekdoos! Neem allemaal één pakje in je hand. Zolang de muziek speelt, geef je de pakjes door naar links.'],
+  'pakjes.muziekstop': ['Stop! Het pakje dat je nu vasthoudt, is van jou.'],
+  'pakjes.foto': ['Even stoppen met roven. Ga dicht bij elkaar zitten, en maak samen een foto.'],
+  'pakjes.proost': ['Pak allemaal je glas. We proosten op elkaar, en op een mooi kerstfeest.'],
+  'pakjes.vraag': [
+    'Hoeveel rendieren trekken de slee van de kerstman, als Rudolf ook meedoet?',
+    'In welk land werd het lied Stille Nacht voor het eerst gezongen?',
+    'In welke kerstfilm blijft de kleine Kevin alleen thuis achter?',
+    'Hoeveel kaarsen staan er op een adventskrans?',
+    'Onder welke plant hoor je elkaar met kerst een kus te geven?',
+    'Welk land geeft de stad Londen elk jaar een grote kerstboom?',
+    'Welke drie geschenken brachten de wijzen uit het oosten mee?',
+    'Hoeveel deurtjes heeft een gewone adventskalender?',
+    'In welke stad werd volgens het kerstverhaal het kindje Jezus geboren?',
+    'Welke kleur heeft de neus van het rendier Rudolf?',
+  ],
   'pakjes.taak': [
     'Zing een stukje van een kerstliedje, zonder woorden. Raden ze welk liedje het is?',
     'Doe de lach van de kerstman. Als er iemand mee lacht, is het gelukt.',
@@ -56,4 +77,5 @@ export const LINES = {
     'Praat een halve minuut over kerststol, zonder te lachen.',
   ],
 }
+export const ANTWOORDEN = ['Negen', 'Oostenrijk', 'Home Alone', 'Vier', 'De maretak', 'Noorwegen', 'Goud, wierook en mirre', 'Vierentwintig', 'Bethlehem', 'Rood']
 export const lineText = (ref) => { const i = ref.lastIndexOf('.'); return LINES[ref.slice(0, i)][Number(ref.slice(i + 1))] }

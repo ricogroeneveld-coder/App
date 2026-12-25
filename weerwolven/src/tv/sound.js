@@ -192,7 +192,7 @@ export function createSound(textOf = lineText) {
 
   return {
     /** One soft music box note, that steps back when the narrator talks. */
-    note(freq, delay, length) { if (ctx && ctx.state === 'running') { const t = ctx.currentTime + delay; tone(freq, t, 0.035, 0.004, length, 'sine', ambience); tone(freq * 3.01, t, 0.006, 0.002, length * 0.4, 'sine', ambience) } },
+    note(freq, delay, length, loud = 1) { if (ctx && ctx.state === 'running') { const t = ctx.currentTime + delay; tone(freq, t, 0.035 * loud, 0.004, length, 'sine', ambience); tone(freq * 3.01, t, 0.006 * loud, 0.002, length * 0.4, 'sine', ambience) } },
     speak,
     effect,
     setNight,

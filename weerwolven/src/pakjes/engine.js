@@ -6,7 +6,7 @@
 //   { t: 'vraag' } waits for one of `opties`; `wie` is the player it is for
 //   { t: 'worp' }  dice are rolling; goes on when somebody taps 'Verder'
 //   { t: 'doe' }   runs a function from DO at once
-import { LINES } from './lines.js'
+import { LINES, ANTWOORDEN } from './lines.js'
 
 export const io = { rnd: Math.random }
 const dice = () => 1 + Math.floor(io.rnd() * 6)
@@ -27,7 +27,7 @@ export const WORPEN = {
 }
 
 export function createGame(names = ['Anna', 'Bram', 'Eva', 'Daan', 'Sofie']) {
-  return { fase: 'start', namen: names, per: 3, minuten: 38, eerlijk: true, spelers: [], berg: 0, ronde: 0, beurt: -1, links: 0, duur: 0, gewaarschuwd: 0, pauze: false, queue: [], step: null, nr: 0, taken: [], extra: false, gezegd: {}, prijzen: [] }
+  return { fase: 'start', namen: names, per: 3, minuten: 38, eerlijk: true, spelers: [], berg: 0, ronde: 0, beurt: -1, links: 0, duur: 0, gewaarschuwd: 0, pauze: false, queue: [], step: null, nr: 0, taken: [], vragen: [], sinds: 0, post: 0, extra: false, gezegd: {}, prijzen: [] }
 }
 
 const get = (s, id) => s.spelers.find((p) => p.id === id)
@@ -59,6 +59,13 @@ function move(s, from, to, n = 1, why) {
   if (why === 'roof') { to.roof += k; from.kwijt += k }
   if (why === 'geef') from.gul += k
 }
+/** A question or task that has not come by yet. */
+function fresh(used, n) {
+  if (used.length >= n) used.length = 0
+  const i = pick(Array.from({ length: n }, (_, x) => x).filter((x) => !used.includes(x)))
+  used.push(i)
+  return i
+}
 function shift(s, dir, all) {
   const give = s.spelers.map((p) => (all ? p.n : Math.min(1, p.n)))
   const N = s.spelers.length
@@ -87,14 +94,31 @@ const WORP = {
     first(s, vraag(s, 'duel', { wie: p.id, titel: 'Wie daag je uit?', opties: people(to), dan: 'duel' }))
   },
   11(s, p) {
-    const all = LINES['pakjes.taak'].map((_, i) => i)
-    if (all.every((i) => s.taken.includes(i))) s.taken = []
-    const i = pick(all.filter((x) => !s.taken.includes(x)))
-    s.taken.push(i)
+    const i = fresh(s.taken, LINES['pakjes.taak'].length)
     first(s, vraag(s, ['opdracht', `pakjes.taak.${i}`], { wie: p.id, titel: `Opdracht voor ${p.naam}`, taak: i, opties: [{ v: 'ja', label: 'Gelukt' }, { v: 'nee', label: 'Niet gelukt' }], dan: 'taak' }))
   },
   12(s) { shift(s, 1, true); first(s, vraag(s, 'storm', { titel: 'Sneeuwstorm', tekst: 'Al je pakjes gaan naar de speler links van je.', opties: KLAAR })) },
 }
+
+/** Robbing and swapping, once nobody stops it. */
+const NU = {
+  ruil(s, id, v) { get(s, id).ruil += 1; first(s, vraag(s, [], { wie: id, titel: `${get(s, id).naam} ruilt met ${get(s, v).naam}`, tekst: `${get(s, id).naam} kiest beide pakjes.`, opties: KLAAR })) },
+  roof(s, id, v) { move(s, get(s, v), get(s, id), 1, 'roof'); first(s, vraag(s, [], { wie: id, titel: `${get(s, id).naam} rooft van ${get(s, v).naam}`, tekst: 'Kies een pakje uit. Tegenstribbelen mag, weigeren niet.', opties: KLAAR })) },
+}
+function weerbaar(s, id, v, soort) {
+  const p = get(s, v), door = get(s, id)
+  if (!p.kaart) return NU[soort](s, id, v)
+  first(s, vraag(s, [`naam:${v}`, 'neekaart'], { wie: v, titel: soort === 'roof' ? `${door.naam} wil roven van ${p.naam}` : `${door.naam} wil ruilen met ${p.naam}`, tekst: `${p.naam}, je mag één keer per spel weigeren.`, opties: [{ v: 'ja', label: 'Vooruit dan maar' }, { v: 'nee', label: 'Nee! Kaart inzetten' }], dan: 'verweer', mee: { door: id, soort } }))
+}
+
+/** Something for everybody, every few turns of the raid. */
+const POST = {
+  quiz(s) { const i = fresh(s.vragen, ANTWOORDEN.length); return [vraag(s, ['quiz', `pakjes.vraag.${i}`], { titel: 'Kerstvraag', tekst: LINES['pakjes.vraag'][i], groot: true, opties: [{ v: 'toon', label: 'Laat het antwoord zien' }], dan: 'quiz', mee: { i } })] },
+  muziek: (s) => [zeg(s, 'muziekdoos', { titel: 'De muziekdoos', tekst: 'Allemaal één pakje in je hand. Druk op Verder en geef door, naar links.', scene: 'uitleg' }), zeg(s, 'muziekstop', { titel: 'Stop!', tekst: 'Wat je nu vasthoudt, is van jou.', scene: 'dans', duur: 9000 + io.rnd() * 12000 })],
+  foto: (s) => [vraag(s, 'foto', { titel: 'Kerstfoto', tekst: 'Kruip dicht bij elkaar. Truien in beeld!', opties: KLAAR })],
+  proost: (s) => [vraag(s, 'proost', { titel: 'Proost!', tekst: 'Kijk elkaar wel even aan.', opties: KLAAR })],
+}
+const ORDE = ['quiz', 'muziek', 'foto', 'quiz', 'proost', 'quiz', 'muziek', 'quiz']
 
 /** What happens after a choice; `id` is the player, `v` the answer. */
 const DAN = {
@@ -107,8 +131,23 @@ const DAN = {
     get(s, v).n += 1
     first(s, vraag(s, [], { titel: `${get(s, v).naam} krijgt een pakje`, tekst: 'Pak er één van de berg. Niet je eigen pakje.', wie: v, opties: KLAAR }))
   },
-  geruild(s, id, v) { get(s, id).ruil += 1; first(s, vraag(s, [], { wie: id, titel: `${get(s, id).naam} ruilt met ${get(s, v).naam}`, tekst: `${get(s, id).naam} kiest beide pakjes.`, opties: KLAAR })) },
-  roof(s, id, v) { move(s, get(s, v), get(s, id), 1, 'roof'); first(s, vraag(s, [], { wie: id, titel: `${get(s, id).naam} rooft van ${get(s, v).naam}`, tekst: 'Kies een pakje uit. Tegenstribbelen mag, weigeren niet.', opties: KLAAR })) },
+  /** Robbing and swapping can be refused once, with the no-card. */
+  geruild: (s, id, v) => weerbaar(s, id, v, 'ruil'),
+  roof: (s, id, v) => weerbaar(s, id, v, 'roof'),
+  verweer(s, id, v, { door, soort }) {
+    if (v === 'ja') return NU[soort](s, door, id)
+    get(s, id).kaart = false
+    first(s, zeg(s, 'geblokt', { titel: `${get(s, id).naam} zegt nee!`, tekst: 'De nee-kaart is nu op.' }))
+  },
+  quiz(s, _, v, { i }) {
+    first(s, vraag(s, [], { titel: ANTWOORDEN[i], tekst: 'Wie riep het als eerste?', opties: [...people(s.spelers), { v: 'niemand', label: 'Niemand' }], dan: 'quizwin' }))
+  },
+  quizwin(s, _, v) {
+    if (v === 'niemand') return
+    const p = get(s, v)
+    if (!robbable(s, p).length) return nothing(s)
+    first(s, vraag(s, [`naam:${v}`, 'quizwin'], { wie: v, titel: `${p.naam}, van wie roof je?`, opties: people(robbable(s, p)), dan: 'roof' }))
+  },
   geef(s, id, v) { move(s, get(s, id), get(s, v), 1, 'geef'); first(s, vraag(s, [], { wie: id, titel: `${get(s, id).naam} geeft aan ${get(s, v).naam}`, opties: KLAAR })) },
   duel(s, id, v) { first(s, zeg(s, 'duelgooi', { titel: `${get(s, id).naam} tegen ${get(s, v).naam}` }), doe('duel', { a: id, b: v })) },
   taak(s, id, v) {
@@ -131,13 +170,19 @@ const DO = {
       s.ronde = 2
       s.duur = s.minuten * 60000 * (0.85 + io.rnd() * 0.25)
       s.links = s.duur
-      return void s.queue.push(zeg(s, ['bergleeg', 'roofuitleg'], { titel: 'De rooftocht', scene: 'uitleg' }), doe('beurt'))
+      return void s.queue.push(zeg(s, ['bergleeg', 'roofuitleg'], { titel: 'De rooftocht', scene: 'uitleg' }), zeg(s, 'neeuitleg', { titel: 'Eén nee-kaart per speler', tekst: 'Je mag één keer een roof of een ruil weigeren.', scene: 'uitleg' }), doe('beurt'))
     }
     if (s.ronde === 2) {
       if (s.links <= 0) return void s.queue.push(doe('klok'))
       const part = s.links / s.duur
       const level = part < 0.15 ? 2 : part < 0.45 ? 1 : 0
       if (level > s.gewaarschuwd) { s.gewaarschuwd = level; s.queue.push(zeg(s, level === 1 ? 'halverwege' : 'bijna', { titel: level === 1 ? 'Voetstappen op de torentrap…' : 'Een hand aan het klokkentouw…', scene: 'spanning' })) }
+    }
+    if (s.ronde === 2 && !s.extra && ++s.sinds > 5) {
+      s.sinds = 0
+      let soort = ORDE[s.post++ % ORDE.length]
+      if (soort === 'muziek' && s.spelers.some((p) => !p.n)) soort = 'quiz' // everybody needs one to pass on
+      return void s.queue.push(...POST[soort](s), doe('beurt'))
     }
     if (!s.extra) s.beurt = (s.beurt + 1) % s.spelers.length
     const p = s.spelers[s.beurt]
@@ -207,6 +252,7 @@ const DO = {
     s.queue.push(zeg(s, 'open', { titel: 'Uitpakken' }))
     const order = s.spelers.map((p) => p.id)
     for (const id of order) s.queue.push(doe('pakuit', { id }))
+    for (const p of s.spelers) p.kaart = false
     s.queue.push(zeg(s, 'kans', { titel: 'De laatste kans', tekst: 'Heb je je eigen cadeau terug? Dan is dit het moment.' }))
     for (const id of order) s.queue.push(doe('kans', { id }))
     s.queue.push(doe('einde'))
@@ -269,7 +315,7 @@ export function dispatch(s, ev) {
       const names = s.namen.map((n) => n.trim()).filter(Boolean)
       if (s.fase !== 'start' || names.length < 3) return
       Object.assign(s, { fase: 'spel', ronde: 1, berg: names.length * s.per, beurt: Math.floor(io.rnd() * names.length) })
-      s.spelers = names.map((naam, i) => ({ id: `s${i}`, naam, n: 0, strik: false, roof: 0, kwijt: 0, gul: 0, ruil: 0, duels: 0 }))
+      s.spelers = names.map((naam, i) => ({ id: `s${i}`, naam, n: 0, strik: false, kaart: true, roof: 0, kwijt: 0, gul: 0, ruil: 0, duels: 0 }))
       s.queue = [vraag(s, 'welkom', { titel: 'Alle pakjes op één berg', tekst: `Er horen ${s.berg} pakjes te liggen. Ga in een kring zitten, op volgorde van het scherm: links van ${s.spelers[0].naam} zit ${s.spelers[1].naam}.`, opties: [{ v: 'klaar', label: 'We zitten klaar' }] }), zeg(s, 'berg', { titel: 'De berg', scene: 'uitleg' }), doe('beurt')]
       return advance(s)
     }
@@ -278,7 +324,7 @@ export function dispatch(s, ev) {
       return
     case 'kies': {
       if (!q || q.t !== 'vraag' || q.nr !== ev.nr || s.pauze || !q.opties.some((o) => o.v === ev.v)) return
-      if (q.dan) DAN[q.dan](s, q.wie, ev.v)
+      if (q.dan) DAN[q.dan](s, q.wie, ev.v, q.mee)
       return advance(s)
     }
     case 'tijd': // time only runs during the raid

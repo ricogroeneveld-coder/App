@@ -28,8 +28,10 @@ export default function Phone({ code }) {
   }, [code])
   const v = s && s.view
   view.current = v
+  // If the TV did not take the answer, show the buttons again.
+  useEffect(() => { if (!tik) return undefined; const t = setTimeout(() => setTik(0), 4000); return () => clearTimeout(t) }, [tik])
   const kies = (o) => { const now = view.current; setTik(now.nr); line.current.act({ t: 'input', step: now.nr, value: { v: o } }) }
-  useEffect(() => { if (v && v.mij.length && !klaar && !ik.length) setIk(v.mij) }, [v]) // eslint-disable-line
+  useEffect(() => { if (v && v.ik.length && !klaar && !ik.length) setIk(v.ik) }, [v]) // eslint-disable-line
   const myTurn = v && v.opties.some((o) => o.v === 'gooi') && v.mij.includes(v.wie)
   useEffect(() => { if (myTurn && navigator.vibrate) navigator.vibrate([60, 60, 60]) }, [myTurn, v && v.nr]) // eslint-disable-line
   // Shaking the phone rolls the dice too.
@@ -42,7 +44,7 @@ export default function Phone({ code }) {
   }, [myTurn, v && v.nr]) // eslint-disable-line
 
   if (!v) return <main className="tel"><section><h1>De Pakjesroof</h1><p>{s && s.mis ? 'Telefoons kunnen hier niet verbinden. Speel op de tv.' : `We zoeken de tv met code ${code}…`}</p></section></main>
-  if (!v.mij.length || !klaar) return (
+  if (!klaar) return (
     <main className="tel"><section>
       <h1>Wie ben jij?</h1><p>Deel je deze telefoon, kies dan meer namen.</p>
       <div className="lijst">{v.namen.map((n) => <button key={n.id} aria-pressed={ik.includes(n.id)} onClick={() => setIk((l) => (l.includes(n.id) ? l.filter((x) => x !== n.id) : [...l, n.id]))}><Portret naam={n.naam} />{n.naam}</button>)}</div>

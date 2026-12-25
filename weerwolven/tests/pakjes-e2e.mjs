@@ -37,6 +37,8 @@ for (const naam of [namen[0], namen[2]]) {
   phones.push(p)
 }
 await tv.getByText('Al verbonden: 2').waitFor()
+// Changing the seats afterwards must not hand a phone to someone else.
+await tv.getByRole('button', { name: `${namen[1]} eerder` }).click()
 await shot(tv, '1-start')
 await tv.getByRole('button', { name: 'Begin met 15 pakjes' }).click()
 let byPhone = 0, turns = 0, reloaded = false
@@ -55,7 +57,7 @@ while (await tv.locator('main').getAttribute('data-fase') !== 'klaar') {
     await shot(tv, 'pauze')
     await tv.getByRole('button', { name: 'Verder spelen' }).click()
   }
-  if (ronde === '2' && turns > 45) { await tv.getByRole('button', { name: 'Pauze' }).click(); await tv.getByRole('button', { name: 'Laat de kerstklok' }).click(); turns = -1e6; continue }
+  if (ronde === '2' && turns > 70) { await tv.getByRole('button', { name: 'Pauze' }).click(); await tv.getByRole('button', { name: 'Laat de kerstklok' }).click(); turns = -1e6; continue }
   // Nothing moves until somebody taps.
   if (stap === 'uitleg' && ronde === '1') { await tv.waitForTimeout(1500); assert.equal(await tv.locator('main').getAttribute('data-stap'), 'uitleg') }
   let used = false
@@ -64,8 +66,10 @@ while (await tv.locator('main').getAttribute('data-fase') !== 'klaar') {
   await tv.waitForTimeout(60)
 }
 await shot(tv, 'einde')
+assert.match(await phones[0].locator('header').textContent(), new RegExp(namen[0]))
+assert.match(await phones[1].locator('header').textContent(), new RegExp(namen[2]))
 await phones[0].getByText('Vrolijk kerstfeest').waitFor()
-assert.equal(await tv.getByText('3 pakjes').count(), 5)
+assert.equal(await tv.locator('.aantal', { hasText: '3 pakjes' }).count(), 5)
 assert.ok(byPhone > 5, `telefoons deden ${byPhone} keer mee`)
 assert.deepEqual(errors, [])
 console.log(`Goed: Pakjesroof gespeeld in ${Math.round((Date.now() - begin) / 1000)} s, ${byPhone} keuzes via telefoons.`)

@@ -44,7 +44,7 @@ function Kring({ state }) {
             ) : <Stapel n={p.n} i={i} breedte={Math.min(190, w * 0.75)} />}
             {p.strik && <g className="strik" transform={`translate(${fotoVan(p.naam) ? w * 0.24 : 0} -4)`}><path d="M0 0 Q-44 -34 -46 -6 Q-42 18 0 0 Q42 18 46 -6 Q44 -34 0 0 L-20 28 M0 0 L20 28" /><circle r="8" /></g>}
             <text y="56" className="speler" textLength={p.naam.length > 11 ? w * 0.9 : undefined} lengthAdjust="spacingAndGlyphs">{p.naam}</text>
-            <text y="75" className="aantal">{p.n === 1 ? '1 pakje' : `${p.n} pakjes`}{p.strik ? ', veilig' : ''}</text>
+            <text y="75" className="aantal">{p.n === 1 ? '1 pakje' : `${p.n} pakjes`}{p.strik ? ', veilig' : ''}{p.kaart && state.ronde === 2 ? ', nee-kaart' : ''}</text>
           </g>
         )
       })}
@@ -110,11 +110,12 @@ function Toneel({ snap, send }) {
     )
   }
   const kies = (v) => rustig(() => send({ t: 'kies', nr: q.nr, v }))()
+  if (q.scene === 'dans' && ui.rolt) return <div className="toneel"><h1 className="dans">Doorgeven, doorgeven!</h1><p>Steeds naar links, tot de muziek stopt.</p></div>
   const tekst = q.taak === undefined ? q.tekst : LINES['pakjes.taak'][q.taak]
   return (
     <div className="toneel" key={q.nr}>
       {q.dan === 'gooi' ? <div className="beurt"><Portret naam={q.titel} muts /><h1>{q.titel}</h1></div> : <h1>{q.titel}</h1>}
-      {tekst && <p className={q.taak === undefined ? '' : 'opdracht'}>{tekst}</p>}
+      {tekst && <p className={q.taak === undefined && !q.groot ? '' : 'opdracht'}>{tekst}</p>}
       {q.scene === 'einde' && <ul className="prijzen">{state.prijzen.map((x) => <li key={x.titel}><Portret naam={state.spelers.find((p) => p.id === x.id).naam} muts /><b>{state.spelers.find((p) => p.id === x.id).naam}</b><span>{x.titel}</span><small>{x.tekst}</small></li>)}</ul>}
       {q.t === 'vraag' && <div className="opties">{q.opties.map((o, i) => <button key={o.v} ref={i ? null : eerste} onClick={() => kies(o.v)}><Portret naam={(state.spelers.find((p) => p.id === o.v) || {}).naam} />{o.label}</button>)}</div>}
       {q.t === 'zeg' && state.fase !== 'klaar' && verder}

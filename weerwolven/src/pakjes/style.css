@@ -45,6 +45,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 .aan .lijst-rand { fill: var(--goud); }
 .toneel p { font-size: 1.9vw; max-width: 42em; margin: 0.5em auto 0; }
 .toneel p.opdracht { font: 400 3vw/1.2 var(--kop); max-width: 24em; }
+@keyframes wieg { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+.dans { animation: wieg 0.5s ease-in-out infinite alternate; }
 .steen { width: 11vw; margin: 1vw 1.4vw; }
 .steen.rolt { animation: rol 0.36s linear infinite; }
 @keyframes rol { 25% { transform: translateY(-1.6vw) rotate(90deg); } 50% { transform: rotate(180deg); } 75% { transform: translateY(-0.9vw) rotate(270deg); } to { transform: rotate(360deg); } }
