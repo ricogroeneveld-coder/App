@@ -85,3 +85,11 @@ staat altijd groot in beeld.
 npm test            # spelregels en verbinding
 npm run build && npm run test:e2e   # een heel spel met tv en vijf telefoons
 ```
+
+## De Pakjesroof (`/pakjes/`)
+
+Kerstcadeau-dobbelspel voor 3 tot 10 spelers. De echte pakjes liggen op de grond;
+de tv dobbelt, vertelt en houdt bij wie er hoeveel heeft. Telefoons zijn niet
+nodig, maar mogen. Het spel wacht na elke stap op **Verder**. Regels:
+`src/pakjes/engine.js`, zinnen: `src/pakjes/lines.js`, test: `npm run test:pakjes`.
+Portretten en namen van de spelers staan in `src/pakjes/foto/` (zie `foto.js`).

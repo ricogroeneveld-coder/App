@@ -9,6 +9,6 @@ const OLD_TV = ['chrome >= 64', 'safari >= 13']
 export default defineConfig({
   plugins: [react(), legacy({ modernTargets: OLD_TV, modernPolyfills: true, renderLegacyChunks: false })],
   // The legacy plugin only sets `target` when it also makes legacy chunks.
-  build: { target: ['chrome64', 'safari13'], cssTarget: ['chrome64', 'safari13'], assetsInlineLimit: 0 },
+  build: { rollupOptions: { input: { weerwolven: 'index.html', pakjes: 'pakjes/index.html' } }, target: ['chrome64', 'safari13'], cssTarget: ['chrome64', 'safari13'], assetsInlineLimit: 0 },
   server: { host: true },
 })

@@ -8,8 +8,9 @@
     "build": "vite build",
     "local": "node server/local.mjs",
     "feest": "vite build && node server/local.mjs",
-    "test": "node --test --test-force-exit tests/engine.test.mjs tests/net.test.mjs",
-    "test:e2e": "node tests/e2e.mjs"
+    "test": "node --test --test-force-exit tests/engine.test.mjs tests/net.test.mjs tests/pakjes.test.mjs",
+    "test:e2e": "node tests/e2e.mjs",
+    "test:pakjes": "node tests/pakjes-e2e.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya-sans": "^5.3.1",

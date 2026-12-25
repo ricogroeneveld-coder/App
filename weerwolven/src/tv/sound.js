@@ -4,7 +4,7 @@
 import { lineText } from '../shared/lines.js'
 import { nameClip } from '../shared/names.js'
 
-export function createSound() {
+export function createSound(textOf = lineText) {
   const Ctx = window.AudioContext || window.webkitAudioContext
   const ctx = Ctx ? new Ctx() : null
   const files = {} // path -> promise of the mp3 bytes
@@ -75,7 +75,7 @@ export function createSound() {
   /** Speak one line reference; resolves when it has been said (or read). */
   async function speak(ref, name) {
     const clip = name === undefined ? ref : nameClip(name)
-    const text = name === undefined ? lineText(ref) : name
+    const text = name === undefined ? textOf(ref) : name
     if (clip) {
       try {
         const buffer = await Promise.race([load(name === undefined ? clip : `naam/${clip}`), wait(6000).then(() => { throw new Error('traag') })])
@@ -143,6 +143,9 @@ export function createSound() {
     uil(t) { for (const [d, l] of [[0, 0.35], [0.7, 0.12], [0.95, 0.7]]) tone(370, t + d, 0.05, 0.06, l, 'sine', ambience) },
     roffel(t) { for (let i = 0; i < 16; i++) { tone(95, t + i * 0.065, 0.05 + i * 0.012, 0.003, 0.09); burst(t + i * 0.065, 0.06 + i * 0.012, 0.04, 700) } },
     klop(t) { tone(210, t, 0.2, 0.002, 0.08, 'triangle'); burst(t, 0.3, 0.04, 1200) },
+    dobbel(t) { for (const d of [0, 0.09, 0.16, 0.29, 0.38, 0.55, 0.68, 0.95, 1.2]) { tone(420 + Math.random() * 260, t + d, 0.09, 0.002, 0.05, 'triangle'); burst(t + d, 0.25, 0.03, 2400) } },
+    bellen(t) { for (let i = 0; i < 8; i++) for (const f of [3100, 4170, 5230]) tone(f, t + i * 0.16, i % 2 ? 0.012 : 0.022, 0.002, 0.13) },
+    kerstklok(t) { for (let i = 0; i < 6; i++) for (const [r, v] of [[0.5, 0.14], [1, 0.16], [1.2, 0.07], [2, 0.06], [2.76, 0.03]]) tone(294 * r, t + i * 0.9, v, 0.005, 3 / Math.sqrt(r)) },
     tik(t) { tone(1500, t, 0.05, 0.001, 0.05, 'square') },
     winst(t) { [[196, 0], [247, 0.18], [294, 0.36], [392, 0.54]].forEach(([f, d]) => { tone(f, t + d, 0.12, 0.02, 2.4, 'triangle'); tone(f * 2, t + d, 0.04, 0.02, 1.8) }) },
   }
@@ -188,6 +191,8 @@ export function createSound() {
   }
 
   return {
+    /** One soft music box note, that steps back when the narrator talks. */
+    note(freq, delay, length) { if (ctx && ctx.state === 'running') { const t = ctx.currentTime + delay; tone(freq, t, 0.035, 0.004, length, 'sine', ambience); tone(freq * 3.01, t, 0.006, 0.002, length * 0.4, 'sine', ambience) } },
     speak,
     effect,
     setNight,

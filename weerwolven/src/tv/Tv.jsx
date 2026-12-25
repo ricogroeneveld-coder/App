@@ -1,5 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import qrcode from 'qrcode-generator'
+import { memo, useEffect, useRef, useState } from 'react'
 import { createSession, savedGame } from './session.js'
 import { connect, netConfig } from '../net/transport.js'
 import { lineText } from '../shared/lines.js'
@@ -7,24 +6,9 @@ import { ROLES, lineupProblem } from '../shared/roles.js'
 import { roleIsPublic, isDead, io } from '../game/engine.js'
 import { Tile, House } from '../art/Tile.jsx'
 import { storyOf } from '../shared/story.js'
+import { Qr } from '../shared/Qr.jsx'
+import { useRemote } from '../shared/remote.js'
 import { keepAwake } from '../shared/awake.js'
-
-function Qr({ text }) {
-  const { path, size } = useMemo(() => {
-    const q = qrcode(0, 'M')
-    q.addData(text)
-    q.make()
-    const n = q.getModuleCount()
-    let d = ''
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + 3} ${y + 3}h1v1h-1z`
-    return { path: d, size: n + 6 }
-  }, [text])
-  return (
-    <svg className="qr" viewBox={`0 0 ${size} ${size}`} role="img" aria-label="QR-code om mee te doen" shapeRendering="crispEdges">
-      <rect width={size} height={size} fill="#f5f2e8" /><path d={path} fill="#0e1c4a" />
-    </svg>
-  )
-}
 
 const WINGS = [0, 90, 180, 270]
 const LAYER = { viewBox: '0 0 1600 900', 'aria-hidden': true }
@@ -203,23 +187,6 @@ function Stage({ state, ui }) {
       )}
     </div>
   )
-}
-
-/** Arrow keys on a TV remote walk through the buttons. */
-function useRemote() {
-  useEffect(() => {
-    const key = (e) => {
-      const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key]
-      if (!d) return
-      const all = Array.from(document.querySelectorAll('button:not(:disabled)'))
-      if (!all.length) return
-      const i = all.indexOf(document.activeElement)
-      all[i < 0 ? 0 : (i + d + all.length) % all.length].focus()
-      e.preventDefault()
-    }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
-  }, [])
 }
 
 export default function Tv({ onBack }) {

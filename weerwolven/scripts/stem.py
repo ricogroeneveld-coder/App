@@ -1,4 +1,4 @@
-"""Render the narrator: every line in src/shared/lines.js and every name in
+"""Render the narrator: every line in src/shared/lines.js and src/pakjes/lines.js and every name in
 src/shared/names.js becomes an mp3 in public/stem/.
 
   pip install sherpa-onnx numpy        (also needs node and ffmpeg)
@@ -30,7 +30,7 @@ FX = ("silenceremove=start_periods=1:start_threshold=-50dB,areverse,"
 VERSION = "2"
 
 # Spellings that make the voice say a word the way we want it.
-SAY = {"Cupido": "Kupido"}
+SAY = {"Cupido": "Kupido", "Jinnie": "Djinnie"}
 PAUSE = 0.45  # seconds between sentences
 
 tts = None
@@ -119,8 +119,8 @@ def render(job):
 def main():
     model = sys.argv[1]
     ears = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] != "--alles" else None
-    js = ("import{LINES}from'./src/shared/lines.js';import{NAMES,nameSlug}from'./src/shared/names.js';"
-          "console.log(JSON.stringify({l:LINES,n:NAMES.map(n=>[nameSlug(n),n])}))")
+    js = ("import{LINES}from'./src/shared/lines.js';import{LINES as P}from'./src/pakjes/lines.js';import{NAMES,nameSlug}from'./src/shared/names.js';"
+          "console.log(JSON.stringify({l:{...LINES,...P},n:NAMES.map(n=>[nameSlug(n),n])}))")
     data = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", js], cwd=ROOT))
     jobs = [(f"{k}.{i}", t, 0.82) for k, v in data["l"].items() for i, t in enumerate(v)]
     jobs += [(f"naam/{slug}", name + ".", 0.88) for slug, name in data["n"]]

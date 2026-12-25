@@ -27,7 +27,7 @@ export function startServer(port = 4173, dist = DIST) {
       res.end(JSON.stringify({ lokaal: true, adres: process.env.ADRES || `http://${lanAddress()}:${server.address().port}` }))
       return
     }
-    const full = path.join(dist, file === '/' ? 'index.html' : file)
+    const full = path.join(dist, /^\/pakjes\/?$/.test(file) ? 'pakjes/index.html' : file === '/' ? 'index.html' : file)
     if (!full.startsWith(dist + path.sep) || !fs.existsSync(full) || !fs.statSync(full).isFile()) { res.writeHead(404).end('Niet gevonden'); return }
     res.writeHead(200, { 'content-type': TYPES[path.extname(full)] || 'application/octet-stream', 'cache-control': file.startsWith('/assets/') ? 'max-age=31536000, immutable' : 'no-cache' })
     fs.createReadStream(full).pipe(res)
@@ -60,5 +60,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.error(e.code === 'EADDRINUSE' ? 'Poort 4173 is al in gebruik. Probeer: PORT=4180 npm run local' : e.message)
     process.exit(1)
   })
-  console.log(`\n  Weerwolven draait.\n\n  Op de tv:           http://${lanAddress()}:${port}\n  Op deze computer:   http://localhost:${port}\n\n  De telefoons moeten op dezelfde wifi zitten. Stoppen: Ctrl+C\n`)
+  console.log(`\n  Weerwolven draait.\n\n  Op de tv:           http://${lanAddress()}:${port}\n  Op deze computer:   http://localhost:${port}\n\n  De Pakjesroof:      .../pakjes/\n\n  De telefoons moeten op dezelfde wifi zitten. Stoppen: Ctrl+C\n`)
 }
