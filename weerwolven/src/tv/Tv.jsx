@@ -105,13 +105,15 @@ function Lobby({ state, base, ui }) {
   const n = state.players.length
   const problem = lineupProblem(state.settings.roles, n)
   const host = state.players.find((p) => p.id === state.hostId)
-  const url = `${base}/?k=${state.code}`
+  // BASE_URL is "/" or, inside a bigger site, something like "/weerwolven/".
+  const home = base + import.meta.env.BASE_URL
+  const url = `${home}?k=${state.code}`
   return (
     <div className="lobby">
       <Qr text={url} />
       <div className="lobby-tekst">
         <h1>Weerwolven</h1>
-        <p className="uitnodiging">Scan de code met je telefoon, of ga naar <b>{base.replace(/^https?:\/\//, '')}</b> en vul in:</p>
+        <p className="uitnodiging">Scan de code met je telefoon, of ga naar <b>{home.replace(/^https?:\/\//, '').replace(/\/$/, '')}</b> en vul in:</p>
         <p className="kamercode">{state.code}</p>
         <p className="lobby-status">
           {!ui.online ? 'Verbinding maken…' : !n ? 'Het dorp is nog leeg.' : problem ? `${problem}.` : `${n} spelers. ${host ? `${host.name} kan beginnen op de telefoon.` : ''}`}

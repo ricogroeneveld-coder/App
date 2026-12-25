@@ -30,7 +30,7 @@ export function createSound() {
   function load(path) {
     if (!ctx) return Promise.reject(new Error('geen audio'))
     if (!buffers[path]) {
-      buffers[path] = fetch(`/stem/${path}.mp3`)
+      buffers[path] = fetch(`${import.meta.env.BASE_URL}stem/${path}.mp3`)
         .then((r) => { if (!r.ok || !/audio|octet/.test(r.headers.get('content-type') || '')) throw new Error(path); return r.arrayBuffer() })
         .then((b) => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)))
       buffers[path].catch(() => { delete buffers[path] })
