@@ -33,10 +33,10 @@ export const LINES = {
     'Ziener, word wakker. Van wie wil je weten wie het werkelijk is?',
     'Ziener, open je ogen. In wiens hart wil je kijken?',
   ],
-  'slaap.ziener': ['Ziener, je hebt genoeg gezien. Ga weer slapen.'],
+  'slaap.ziener': ['Ziener, dat is genoeg voor vannacht. Ga weer slapen.'],
 
   'wakker.weerwolf': [
-    'Weerwolven, word wakker. Zoek elkaars blik, en kies samen een slachtoffer.',
+    'Weerwolven, word wakker. Kijk elkaar aan, en kies samen een slachtoffer.',
     'Weerwolven, jullie hebben honger. Open je ogen, en kies wie de ochtend niet haalt.',
     'Weerwolven, word wakker. Wie is het vannacht?',
   ],
@@ -73,8 +73,8 @@ export const LINES = {
   liefdesverdriet: ['En er breekt een hart. Van liefdesverdriet sterft ook:'],
   vertrokken: ['Eén huis staat leeg. Het dorp verlaten heeft:'],
 
-  'was.burger': ['Een gewone burger.'],
-  'was.weerwolf': ['Een weerwolf!'],
+  'was.burger': ['Het was een gewone burger.'],
+  'was.weerwolf': ['Het was een weerwolf!'],
   'was.ziener': ['Het was de ziener.'],
   'was.heks': ['Het was de heks.'],
   'was.jager': ['Het was de jager.'],

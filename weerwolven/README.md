@@ -66,11 +66,13 @@ verder waar het was.
 Pas `lines.js` of `names.js` aan en maak de opnames opnieuw:
 
 ```bash
-pip install piper-tts numpy     # en ffmpeg
-python scripts/stem.py pad/naar/nl_NL-pim-medium.onnx
+pip install sherpa-onnx numpy     # en ffmpeg
+python scripts/stem.py pad/naar/sherpa-onnx-supertonic-3-tts-int8-2026-05-11
 ```
 
-De stem is Piper `nl_NL-pim-medium`, getraind op CC0-opnames. Een naam zonder
+De stem komt uit Supertonic 3 (te vinden bij de `tts-models` van
+`k2-fsa/sherpa-onnx` op GitHub). Welke stem, tempo en klank: bovenin `stem.py`.
+Een naam zonder
 opname wordt uitgesproken door de browser als die een Nederlandse stem heeft, en
 staat altijd groot in beeld.
 
