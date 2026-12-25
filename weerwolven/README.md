@@ -9,6 +9,9 @@ de verteller zegt wie wakker wordt, wie er dood is en wanneer er gestemd wordt.
   dorpsoudste, dorpsgek, en een gekozen burgemeester.
 - Het spel kiest zelf passende rollen. De spelleider (de eerste telefoon) kan
   rollen, tijden en regels aanpassen, pauzeren en iets overslaan.
+- De verteller legt het spel één keer per avond uit. Overslaan of uitzetten kan.
+- Overdag wijs je op je telefoon een verdachte aan. De stemmen worden daarna op de
+  tv één voor één omgedraaid, en aan het eind zijn er eretitels en een tussenstand.
 - Alleen testen? Voeg op je telefoon oefenspelers toe.
 
 Dit spel staat los van "What's my Pick" in de map hierboven.

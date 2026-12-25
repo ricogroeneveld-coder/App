@@ -81,7 +81,13 @@ async function play({ page, name }) {
     }
     await press()
   } else if (kind === 'overleg') {
-    if ((await go.textContent()) === 'Ik wil stemmen') { await shot(page, 'tel-overleg'); await press() }
+    if ((await go.textContent()) === 'Ik wil stemmen') { const names = page.locator('.namen .naamknop')
+      await names.nth(Math.floor(Math.random() * await names.count())).click({ timeout: 1500 })
+      await tv.locator('.verdenking').first().waitFor({ timeout: 1500 })
+      await shot(page, 'tel-overleg')
+      if (SHOTS) { await tv.waitForTimeout(400); await shot(tv, 'tv-verdacht') }
+      await press()
+    }
   } else if (kind === 'meisje') { /* sleeps */
   } else if (await page.locator('.naamknop').count() && (await go.count())) {
     const text = await go.textContent()
@@ -111,6 +117,8 @@ for (;;) {
   if (cls.includes('fase-over')) break
   if (!kinds.has(kind)) { kinds.add(kind); await tv.waitForTimeout(kind === 'slaap' || kind === 'ochtend' ? 1500 : 700); await shot(tv, `tv-${kinds.size + 1}-${kind}`) }
   if (kind === 'dood' && await tv.locator('.omgedraaid').count()) { await tv.waitForTimeout(500); await shot(tv, 'tv-dood-rol') }
+  if (kind === 'uitslag' && await tv.locator('.stemmen').count() > 1) await shot(tv, 'tv-uitslag-stemmen')
+  if (kind === 'uitlegDag') await shot(host, 'tel-uitleg')
   if (kind === 'slaap') {
     await shot(phones[1].page, 'tel-slaap')
     // At night a phone may only light up for its own role.
@@ -148,11 +156,13 @@ for (const p of phones) await p.page.getByText(/Je hebt (gewonnen|verloren)/).wa
 await shot(phones[0].page, 'tel-einde')
 await host.getByRole('button', { name: 'Nog een keer spelen' }).click()
 await tv.locator('.kamercode').waitFor()
+await tv.waitForTimeout(800)
+await shot(tv, 'tv-lobby-stand')
 
 assert.deepEqual(errors, [])
 // What the narrator said is the surest record of which steps came by.
 const said = (start) => [...spoken].some((x) => x.startsWith(start))
-for (const k of ['begin', 'slaap', 'uitleg', 'wakker.cupido', 'geliefden', 'wakker.beschermer', 'wakker.ziener', 'wakker.weerwolf', 'gluur', 'wakker.heks', 'ochtend', 'verkiezing', 'overleg', 'stem', 'uitslag', 'wint', 'naam/']) assert.ok(said(k), `niet gehoord: ${k} (wel: ${[...spoken].join(' ')})`)
+for (const k of ['uitlegDorp', 'uitlegWinst', 'begin', 'slaap', 'uitleg.', 'wakker.cupido', 'geliefden', 'wakker.beschermer', 'wakker.ziener', 'wakker.weerwolf', 'gluur', 'wakker.heks', 'ochtend', 'verkiezing', 'overleg', 'stem', 'uitslag', 'wint', 'naam/']) assert.ok(said(k), `niet gehoord: ${k} (wel: ${[...spoken].join(' ')})`)
 console.log(`Goed: heel spel gespeeld in ${Math.round((Date.now() - started) / 1000)} s, ${spoken.size} verschillende opnames gebruikt.`)
 await browser.close()
 wss.clients.forEach((c) => c.terminate())

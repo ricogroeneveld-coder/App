@@ -28,6 +28,7 @@ export function HostSettings({ v, act }) {
           <button type="button" aria-label="Meer weerwolven" onClick={() => h('rol', { role: 'weerwolf', n: s.roles.weerwolf + 1 })}>+</button></div>
         {SPECIALS.map((r) => <Check key={r} label={ROLES[r].naam} hint={ROLES[r].kort} on={!!s.roles[r]} onChange={(on) => h('rol', { role: r, n: on ? 1 : 0 })} />)}
         {!s.auto && <button className="stil" onClick={() => h('auto')}>Kies de rollen voor mij</button>}
+        <Check label="Uitleg vooraf" hint="De verteller legt het spel uit, één keer per avond." on={s.uitleg} onChange={zet('uitleg')} />
         <Check label="Burgemeester" hint="De stem van de burgemeester telt dubbel." on={s.burgemeester} onChange={zet('burgemeester')} />
         <Check label="Rollen tonen bij de dood" hint="Uit is moeilijker: niemand hoort wie er dood is." on={s.onthul} onChange={zet('onthul')} />
         <Choice label="Tijd om te overleggen" value={s.praat} options={[[60, '1 min'], [120, '2'], [180, '3'], [300, '5'], [420, '7']]} onPick={zet('praat')} />

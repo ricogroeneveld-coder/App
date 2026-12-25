@@ -134,9 +134,11 @@ export function Ask({ v, offset, act }) {
       const people = v.players.filter((p) => p.alive && !p.bot).length
       return (
         <section>
-          {head('Wie is de wolf?', 'Praat met elkaar. Willen jullie eerder stemmen, tik dan hieronder.')}
+          {head('Wie is de wolf?', 'Praat met elkaar. Tik op je verdachte: dat ziet iedereen op de tv.')}
+          <Names v={v} ids={q.targets} chosen={[pick]} onPick={(id) => { const target = id === pick ? null : id; setPick(target); send({ done: !!done, target }) }} />
+          {q.lastVote && <details className="stemlijst"><summary>Wie stemde de vorige keer op wie?</summary>{Object.keys(q.lastVote).map((id) => <p key={id}>{nameOf(v, id)} stemde op {q.lastVote[id] === 'blanco' ? 'niemand' : nameOf(v, q.lastVote[id])}</p>)}</details>}
           <p className="zacht">{q.ready} van {people} willen stemmen. Bij meer dan de helft begint het.</p>
-          <button className={`vast ${done ? 'stil' : ''}`} onClick={() => send({ done: !done })}>{done ? 'Toch nog praten' : 'Ik wil stemmen'}</button>
+          <button className={`vast ${done ? 'stil' : ''}`} onClick={() => send({ done: !done, target: pick })}>{done ? 'Toch nog praten' : 'Ik wil stemmen'}</button>
         </section>
       )
     }

@@ -9,6 +9,7 @@
 // `state.step` is the say/ask item that is running now.
 
 import { LINES } from '../shared/lines.js'
+import { awardsOf } from './awards.js'
 import { ROLES, SPECIALS, MAX_PLAYERS, autoRoles, lineupProblem } from '../shared/roles.js'
 
 export const io = { now: () => Date.now(), rnd: () => Math.random() }
@@ -29,8 +30,9 @@ export function createGame(code) {
     phase: 'lobby',
     players: [],
     hostId: null,
-    settings: { auto: true, roles: autoRoles(0), burgemeester: true, onthul: true, praat: 180, stem: 60, nacht: 45 },
+    settings: { auto: true, roles: autoRoles(0), burgemeester: true, onthul: true, uitleg: true, praat: 180, stem: 60, nacht: 45 },
     game: 0,
+    scores: {}, // id -> games won tonight
     stepNr: 0,
     ...freshRound(),
   }
@@ -56,6 +58,8 @@ function freshRound() {
     lastVote: null,
     lineup: null,
     winner: null,
+    stats: {}, // id -> { got, cast, hits }: votes received, cast, and cast on a wolf
+    awards: [],
     log: [],
   }
 }
@@ -70,8 +74,15 @@ const holders = (s, role) => alive(s).filter((p) => p.role === role && !p.gone)
 const naam = (s, id) => (get(s, id) || {}).name || '?'
 const inPlay = (s, role) => !!(s.lineup && s.lineup[role])
 
-/** Turn a line key into a concrete recorded variant. */
-const line = (key) => `${key}.${Math.floor(io.rnd() * LINES[key].length)}`
+const lastSaid = {}
+/** Turn a line key into a recorded variant, never the same one twice in a row. */
+function line(key) {
+  const n = LINES[key].length
+  let i = Math.floor(io.rnd() * n)
+  if (n > 1 && i === lastSaid[key]) i = (i + 1) % n
+  lastSaid[key] = i
+  return `${key}.${i}`
+}
 const say = (keys, extra) => ({ t: 'say', lines: [].concat(keys).map((k) => (k.startsWith('naam:') ? k : line(k))), ...extra })
 const ask = (kind, extra) => ({ t: 'ask', kind, ...extra })
 const run = (fn, extra) => ({ t: 'do', fn, ...extra })
@@ -90,7 +101,7 @@ const ASK = {
   wolven: { actors: (s) => ids(holders(s, 'weerwolf')) },
   heks: { actors: (s) => ids(holders(s, 'heks')) },
   verkiezing: { ms: (s) => s.settings.stem * 1000, actors: (s) => ids(alive(s)), lines: () => ['verkiezing'] },
-  overleg: { ms: (s) => s.settings.praat * 1000, actors: (s) => ids(alive(s)), lines: () => ['overleg'] },
+  overleg: { ms: (s) => s.settings.praat * 1000, actors: (s) => ids(alive(s)), lines: (s) => [alive(s).length <= 4 ? 'laatsteDag' : 'overleg'] },
   stem: { ms: (s) => s.settings.stem * 1000, actors: (s) => ids(alive(s).filter((p) => !p.voteless)), lines: (s, q) => (q.tied ? [] : ['stem']) },
   beslis: { ms: () => 40000, actors: (s) => [s.mayor], lines: () => ['gelijkBurgemeester'] },
   jager: { ms: () => 40000, actors: (s, q) => [q.who], lines: () => ['jager'] },
@@ -110,6 +121,7 @@ export function targets(s, pid) {
     case 'wolven': return living.filter((id) => get(s, id).role !== 'weerwolf')
     case 'heks': return s.potions.gif ? others.filter((id) => id !== s.attack) : []
     case 'verkiezing': return living
+    case 'overleg': return others
     case 'stem': return (q.tied || living).filter((id) => id !== pid)
     case 'beslis': return q.tied
     case 'jager':
@@ -130,7 +142,8 @@ function parseInput(s, pid, value) {
     case 'geliefden':
       return { done: true }
     case 'overleg':
-      return { done: !!v.done }
+      // Pointing at a suspect is public and can change until the vote starts.
+      return { done: !!v.done, target: ok(v.target) ? v.target : null }
     case 'cupido': {
       const two = Array.isArray(v.target) ? v.target : []
       return two.length === 2 && two[0] !== two[1] && two.every(ok) ? { target: two.slice(), done: true } : null
@@ -226,6 +239,8 @@ function tally(s, q) {
   return { count, top: Object.keys(count).filter((id) => count[id] === max) }
 }
 
+const statOf = (s, id) => (s.stats[id] = s.stats[id] || { got: 0, cast: 0, hits: 0 })
+
 // ── what an answered question does ───────────────────────────────────────
 
 const RESOLVE = {
@@ -269,7 +284,15 @@ const RESOLVE = {
     const votes = {}
     for (const id of q.actors) if (q.inputs[id]) votes[id] = q.inputs[id].target
     s.lastVote = { count, votes }
-    const next = [say('uitslag', { scene: 'uitslag', gap: 3500 })]
+    for (const [id, target] of Object.entries(votes)) {
+      const mine = statOf(s, id)
+      mine.cast += 1
+      if (target === 'blanco') continue
+      statOf(s, target).got += 1
+      if (get(s, target).role === 'weerwolf') mine.hits += 1
+    }
+    // The TV turns the votes over one by one before the queue moves on.
+    const next = [say('uitslag', { scene: 'uitslag', reveal: shuffle(Object.keys(votes)), gap: 2200 })]
     if (!top.length || top.includes('blanco')) next.push(say('geenVonnis'))
     else if (top.length === 1) next.push(run('hang', { who: top[0] }))
     else if (s.mayor && get(s, s.mayor).alive && !get(s, s.mayor).gone) next.push(ask('beslis', { tied: top }))
@@ -303,7 +326,7 @@ const DO = {
   avond(s) {
     s.round += 1
     s.night = true
-    Object.assign(s, { attack: null, shield: null, healed: false, poisoned: null, lastVote: null })
+    Object.assign(s, { attack: null, shield: null, healed: false, poisoned: null })
     for (const p of seated(s)) if (!p.alive) p.ghost = true
     const first = s.round === 1
     const q = [say(first ? ['slaap', 'uitleg'] : 'slaap', { scene: 'slaap', gap: 2500 })]
@@ -407,6 +430,8 @@ const DO = {
     if (!w) return
     s.winner = w
     s.night = w === 'wolven'
+    for (const p of seated(s)) if (hasWon(s, p)) s.scores[p.id] = (s.scores[p.id] || 0) + 1
+    s.awards = awardsOf(s)
     s.queue = [say(`wint.${w}`, { scene: 'winst' }), run('einde')]
   },
 
@@ -438,6 +463,13 @@ export function winner(s) {
   if (!wolves) return 'dorp'
   return wolves * 2 >= living.length ? 'wolven' : null
 }
+
+/** Which side a player is on: the village, the wolves, or a forbidden love. */
+export function teamOf(s, p) {
+  if (s.lovers && s.lovers.includes(p.id) && s.lovers.filter((id) => (get(s, id) || {}).role === 'weerwolf').length === 1) return 'geliefden'
+  return ROLES[p.role].kamp
+}
+export const hasWon = (s, p) => !!p.role && !p.wait && teamOf(s, p) === s.winner
 
 // ── events ───────────────────────────────────────────────────────────────
 
@@ -545,6 +577,8 @@ const PRAAT = [60, 120, 180, 300, 420]
 const NACHT = [30, 45, 60, 90]
 const STEM = [30, 60, 90]
 
+export const isIntro = (q) => /^uitleg./.test((q && q.scene) || '')
+
 function hostAction(s, ev) {
   switch (ev.a) {
     case 'start': return s.phase === 'lobby' && start(s)
@@ -561,7 +595,7 @@ function hostAction(s, ev) {
       return syncRoles(s)
     case 'zet':
       if (s.phase !== 'lobby') return
-      if (ev.key === 'burgemeester' || ev.key === 'onthul') s.settings[ev.key] = !!ev.value
+      if (['burgemeester', 'onthul', 'uitleg'].includes(ev.key)) s.settings[ev.key] = !!ev.value
       if (ev.key === 'praat' && PRAAT.includes(ev.value)) s.settings.praat = ev.value
       if (ev.key === 'nacht' && NACHT.includes(ev.value)) s.settings.nacht = ev.value
       if (ev.key === 'stem' && STEM.includes(ev.value)) s.settings.stem = ev.value
@@ -583,6 +617,7 @@ function hostAction(s, ev) {
       return
     case 'verder':
       if (s.phase !== 'game' || s.paused || !s.step || (ev.step && ev.step !== s.step.id)) return
+      if (isIntro(s.step)) s.queue = s.queue.filter((q) => !isIntro(q)) // skip all of the explanation
       return finishStep(s)
     case 'tijd':
       if (s.step && s.step.kind === 'overleg' && s.step.deadline && !s.paused) s.step.deadline += 60000
@@ -606,6 +641,10 @@ function start(s) {
     Object.assign(p, { role: cards[i], alive: true, wait: false, gone: false, ghost: false, voteless: false, shown: false, pending: false, cause: null, diedAt: null })
   })
   s.queue = [ask('kaart'), run('avond')]
+  if (s.settings.uitleg) {
+    s.queue.unshift(...['uitlegDorp', 'uitlegNacht', 'uitlegDag', 'uitlegWinst'].map((k) => say(k, { scene: k, gap: 500 })))
+    s.settings.uitleg = false // once an evening is enough
+  }
   advance(s)
 }
 
@@ -646,6 +685,7 @@ export function viewFor(s, id) {
     powersLost: s.powersLost,
     me: { id, name: me.name, host: s.hostId === id, wait: !!me.wait, alive: me.alive || !!me.pending, ghost: !!me.ghost, gone: !!me.gone, voteless: !!me.voteless, role: inGame ? me.role : null },
     players: s.players.map((p) => ({
+      wins: s.scores[p.id] || 0,
       id: p.id, name: p.name, bot: p.bot, online: p.online, kleur: p.kleur, wait: !!p.wait, alive: p.alive || !!p.pending,
       role: all || roleIsPublic(s, p) || p.id === id || (wolf && p.role === 'weerwolf') ? p.role || null : null,
     })),
@@ -656,7 +696,7 @@ export function viewFor(s, id) {
     view.settings = s.settings
     view.problem = lineupProblem(s.settings.roles, s.players.length)
   }
-  if (s.phase === 'over') Object.assign(view, { winner: s.winner, lovers: s.lovers, log: s.log })
+  if (s.phase === 'over') Object.assign(view, { winner: s.winner, won: hasWon(s, me), awards: s.awards, log: s.log })
   if (s.phase === 'game' && s.hostId === id && q) view.hostStep = { id: q.id, kind: q.kind || q.scene || 'say' }
 
   if (s.phase === 'game' && q && q.t === 'ask' && inGame) {
@@ -672,6 +712,7 @@ export function viewFor(s, id) {
         view.ask.caught = q.peek ? q.peek.caught || null : null
       }
       if (q.kind === 'stem') view.ask.tied = !!q.tied
+      if (q.kind === 'overleg') view.ask.lastVote = s.lastVote ? s.lastVote.votes : null
       if (q.kind === 'overleg') view.ask.ready = q.actors.filter((x) => !get(s, x).bot && q.inputs[x] && q.inputs[x].done).length
     } else if (q.kind === 'wolven' && me.role === 'meisje' && me.alive && !s.powersLost) {
       view.ask = { ...base, kind: 'meisje', seen: q.peek ? q.peek.seen : null, caught: !!(q.peek && q.peek.caught) }
@@ -681,6 +722,12 @@ export function viewFor(s, id) {
 }
 
 // ── practice players ─────────────────────────────────────────────────────
+
+/** Practice wolves don't point at each other. */
+function fairTargets(s, id, can) {
+  const fair = get(s, id).role === 'weerwolf' ? can.filter((x) => get(s, x).role !== 'weerwolf') : can
+  return fair.length ? fair : can
+}
 
 /** A legal, not very clever answer for `id`, as an event for dispatch(). */
 export function botMove(s, id) {
@@ -701,10 +748,10 @@ export function botMove(s, id) {
     case 'cupido': return ev({ target: shuffle(can).slice(0, 2) })
     case 'heks': return ev({ red: io.rnd() < 0.5, gif: can.length && io.rnd() < 0.25 ? pick(can) : null })
     case 'stem': {
-      const fair = get(s, id).role === 'weerwolf' ? can.filter((x) => get(s, x).role !== 'weerwolf') : can
-      return ev({ target: pick(fair.length ? fair : can) || 'blanco' })
+      return ev({ target: pick(fairTargets(s, id, can)) || 'blanco' })
     }
-    case 'kaart': case 'geliefden': case 'overleg': return ev({ done: true })
+    case 'overleg': return ev({ done: true, target: pick(fairTargets(s, id, can)) })
+    case 'kaart': case 'geliefden': return ev({ done: true })
     default: return can.length ? ev({ target: pick(can) }) : null
   }
 }

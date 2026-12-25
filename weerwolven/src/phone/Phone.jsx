@@ -91,6 +91,9 @@ function Game({ s, v, act }) {
   else if (v.ask) body = <Ask key={v.ask.step} v={v} offset={s.offset} act={act} />
   else if (!v.me.alive) body = <Dead v={v} />
   else if (v.night) body = <Rest title="Je slaapt" text="Ogen dicht. Luister naar de verteller." />
+  else if (v.hostStep && /^uitleg./.test(v.hostStep.kind)) body = (
+    <section className="rust"><h1>De verteller legt het spel uit</h1><p>Kent iedereen het al?</p><button className="stil" onClick={() => act({ t: 'host', a: 'verder', step: v.hostStep.id })}>Uitleg overslaan</button></section>
+  )
   else body = <Rest title="Kijk naar de tv" text="De verteller is aan het woord." />
 
   return (
@@ -163,16 +166,15 @@ function Dead({ v }) {
 }
 
 function Over({ v, act }) {
-  const role = v.me.role
-  const inLove = v.lovers && v.lovers.includes(v.me.id)
-  const mixed = v.lovers && v.lovers.map((id) => (v.players.find((p) => p.id === id) || {}).role).filter((r) => r === 'weerwolf').length === 1
-  const team = inLove && mixed ? 'geliefden' : role ? ROLES[role].kamp : null
-  const title = !team ? 'Het spel is klaar' : v.winner === team ? 'Je hebt gewonnen' : 'Je hebt verloren'
+  const title = !v.me.role ? 'Het spel is klaar' : v.won ? 'Je hebt gewonnen' : 'Je hebt verloren'
+  const wins = v.players.filter((x) => x.wins).sort((a, b) => b.wins - a.wins)
   return (
     <section className="rust">
       <h1>{title}</h1>
       <p>{{ dorp: 'De laatste wolf is dood.', wolven: 'De wolven hebben het dorp.', geliefden: 'Alleen de geliefden bleven over.', niemand: 'Er is niemand meer over.' }[v.winner]}</p>
+      {v.awards.length > 0 && <ul className="eretitels">{v.awards.map((a) => <li key={a.titel}><b>{a.titel}: {(v.players.find((x) => x.id === a.id) || {}).name}</b><small>{a.reden}</small></li>)}</ul>}
       <ul className="geheimen">{v.players.filter((p) => p.role).map((p) => <li key={p.id} className={p.alive ? '' : 'dood'}><Tile name={p.role} /><span>{p.name}<small>{ROLES[p.role].naam}</small></span></li>)}</ul>
+      {v.game > 1 && wins.length > 0 && <p><b>Stand van vanavond</b><br />{wins.map((x) => `${x.name} ${x.wins}`).join(', ')}</p>}
       <details className="verslag"><summary>Wat is er gebeurd?</summary>{storyOf(v.log).map((r, i) => <div key={i}><h2>{r.key}</h2>{r.items.map((t, j) => <p key={j}>{t}</p>)}</div>)}</details>
       {v.me.host ? <button onClick={() => act({ t: 'host', a: 'lobby' })}>Nog een keer spelen</button> : <p>De spelleider kan een nieuw spel beginnen.</p>}
     </section>

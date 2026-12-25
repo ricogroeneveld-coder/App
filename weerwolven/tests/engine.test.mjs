@@ -275,6 +275,49 @@ test('pauze bevriest de klok', () => {
   assert.notEqual(s.step, step)
 })
 
+test('uitleg: één keer per avond, en in één tik over te slaan', () => {
+  const s = game([W, B, B, B, B])
+  assert.equal(s.step.scene, 'uitlegDorp')
+  dispatch(s, { t: 'host', id: 'p0', a: 'verder' })
+  assert.equal(s.step.kind, 'kaart')
+  dispatch(s, { t: 'host', id: 'p0', a: 'lobby' })
+  dispatch(s, { t: 'host', id: 'p0', a: 'start' })
+  assert.equal(s.step.kind, 'kaart')
+})
+
+test('overleg: aanwijzen telt niet als stem, en mag niet op jezelf of een dode', () => {
+  const s = game([W, B, B, B, B, B])
+  until(s, 'wolven'); point(s, 0, 5)
+  until(s, 'overleg')
+  put(s, 1, { target: 'p0' })
+  assert.equal(s.step.inputs.p1.target, 'p0')
+  put(s, 2, { target: 'p2' })
+  assert.equal(s.step.inputs.p2.target, null)
+  put(s, 3, { target: 'p5' })
+  assert.equal(s.step.inputs.p3.target, null)
+  const step = s.step
+  for (const i of [0, 1, 2, 3, 4]) put(s, i, { target: i ? 'p0' : 'p1' })
+  assert.equal(s.step, step, 'aanwijzen alleen beëindigt het overleg niet')
+})
+
+test('einde: stand, eretitels, en iedere stem wordt één keer omgedraaid', () => {
+  const s = game([W, B, B, B, B, B])
+  until(s, 'wolven'); point(s, 0, 5)
+  until(s, 'stem')
+  for (const i of [1, 2, 3]) point(s, i, 0)
+  point(s, 4, 1); point(s, 0, 1)
+  assert.deepEqual([...s.step.reveal].sort(), ['p0', 'p1', 'p2', 'p3', 'p4'])
+  finish(s)
+  assert.equal(s.winner, 'dorp')
+  assert.deepEqual(s.scores, { p1: 1, p2: 1, p3: 1, p4: 1, p5: 1 })
+  assert.equal(viewFor(s, 'p1').won, true)
+  assert.equal(viewFor(s, 'p0').won, false)
+  assert.ok(s.awards.some((a) => a.id === 'p5' && a.titel === 'Pechvogel'))
+  assert.ok(s.awards.some((a) => a.id === 'p1' && a.titel === 'Zwart schaap'))
+  dispatch(s, { t: 'host', id: 'p0', a: 'lobby' })
+  assert.equal(viewFor(s, 'p0').players.find((p) => p.id === 'p1').wins, 1)
+})
+
 test('elke zin en elke rol heeft een opname, automatische rollen kloppen', () => {
   for (const [k, v] of Object.entries(LINES)) v.forEach((_, i) => assert.ok(fs.existsSync(new URL(`../public/stem/${k}.${i}.mp3`, import.meta.url)), `${k}.${i}`))
   for (const r of Object.keys(ROLES)) assert.ok(LINES[`was.${r}`], r)

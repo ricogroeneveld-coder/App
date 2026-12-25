@@ -7,7 +7,7 @@ import { nameClip } from '../shared/names.js'
 export function createSound() {
   const Ctx = window.AudioContext || window.webkitAudioContext
   const ctx = Ctx ? new Ctx() : null
-  const buffers = {}
+  const files = {} // path -> promise of the mp3 bytes
   let master, voiceBus, ambience, noise
   let night = null
   let speaking = null
@@ -27,16 +27,18 @@ export function createSound() {
     for (let i = 0; i < 4000; i++) d[i] = (d[i] * i) / 4000 + (d[d.length - 4000 + i] * (4000 - i)) / 4000 // soften the loop seam
   }
 
-  function load(path) {
+  /** Keeps the small mp3 files, not the decoded sound: a TV has little memory. */
+  function fetchClip(path) {
     if (!ctx) return Promise.reject(new Error('geen audio'))
-    if (!buffers[path]) {
-      buffers[path] = fetch(`${import.meta.env.BASE_URL}stem/${path}.mp3`)
+    if (!files[path]) {
+      files[path] = fetch(`${import.meta.env.BASE_URL}stem/${path}.mp3`)
         .then((r) => { if (!r.ok || !/audio|octet/.test(r.headers.get('content-type') || '')) throw new Error(path); return r.arrayBuffer() })
-        .then((b) => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)))
-      buffers[path].catch(() => { delete buffers[path] })
+      files[path].catch(() => { delete files[path] })
     }
-    return buffers[path]
+    return files[path]
   }
+  // Decoding empties the bytes it is given, so it gets a copy.
+  const load = (path) => fetchClip(path).then((b) => new Promise((ok, no) => ctx.decodeAudioData(b.slice(0), ok, no)))
 
   const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -131,6 +133,16 @@ export function createSound() {
     schot(t) { burst(t, 2.2, 0.5, 2600); tone(70, t, 0.6, 0.004, 0.5) },
     hartslag(t) { for (const d of [0, 0.28, 1, 1.28]) tone(52, t + d, 0.55, 0.01, 0.22) },
     deur(t) { for (const d of [0, 0.17]) { tone(170, t + d, 0.16, 0.003, 0.09, 'triangle'); burst(t + d, 0.4, 0.05, 900) } },
+    vogels(t) {
+      for (const [d, f] of [[0, 2600], [0.16, 3100], [0.3, 2800], [1.3, 3300], [1.42, 2900], [2.4, 2600], [2.56, 3100], [2.7, 3400]]) {
+        const o = tone(f, t + d, 0.03, 0.02, 0.1)
+        o.frequency.setValueAtTime(f, t + d)
+        o.frequency.linearRampToValueAtTime(f * 1.18, t + d + 0.1)
+      }
+    },
+    uil(t) { for (const [d, l] of [[0, 0.35], [0.7, 0.12], [0.95, 0.7]]) tone(370, t + d, 0.05, 0.06, l, 'sine', ambience) },
+    roffel(t) { for (let i = 0; i < 16; i++) { tone(95, t + i * 0.065, 0.05 + i * 0.012, 0.003, 0.09); burst(t + i * 0.065, 0.06 + i * 0.012, 0.04, 700) } },
+    klop(t) { tone(210, t, 0.2, 0.002, 0.08, 'triangle'); burst(t, 0.3, 0.04, 1200) },
     tik(t) { tone(1500, t, 0.05, 0.001, 0.05, 'square') },
     winst(t) { [[196, 0], [247, 0.18], [294, 0.36], [392, 0.54]].forEach(([f, d]) => { tone(f, t + d, 0.12, 0.02, 2.4, 'triangle'); tone(f * 2, t + d, 0.04, 0.02, 1.8) }) },
   }
@@ -167,14 +179,21 @@ export function createSound() {
       const t = ctx.currentTime + 0.05
       for (let i = 0; i < 4; i++) tone(4100 + Math.random() * 200, t + i * 0.07, 0.012, 0.01, 0.045, 'sine', ambience)
     }
-    night = { src, lfo, g, timer: setInterval(() => { if (Math.random() < 0.55) cricket() }, 1300) }
+    const timer = setInterval(() => {
+      const dice = Math.random()
+      if (dice < 0.55) cricket()
+      else if (dice > 0.95) effect('uil')
+    }, 1300)
+    night = { src, lfo, g, timer }
   }
 
   return {
     speak,
     effect,
     setNight,
-    preload(refs) { if (ctx) for (const r of refs) load(r).catch(() => {}) },
+    /** Fetch recordings ahead, one at a time so that the game itself goes first. */
+    async preload(refs) { for (const r of refs) await fetchClip(r).catch(() => {}) },
+    preloadName(name) { const clip = nameClip(name); if (clip) fetchClip(`naam/${clip}`).catch(() => {}) },
     hush() { if (speaking) { speaking.stop(); speaking = null } if (window.speechSynthesis) window.speechSynthesis.cancel() },
     pause(on) { if (ctx) (on ? ctx.suspend() : ctx.resume()) },
     close() { setNight(false); if (ctx) ctx.close() },

@@ -73,6 +73,7 @@ async function story(connect, dropAll) {
   const text = wire.join('')
   assert.ok(!text.includes('weerwolf"') && !text.includes('Kind'), 'niets leesbaars op de lijn')
 
+  dispatch(s, { t: 'tv', a: 'verder' }) // past the explanation, to the first question
   dropAll()
   phones[2].net.act({ t: 'input', step: s.step.id, value: { done: true } })
   await until(() => s.step.inputs[phones[2].net.id], 'antwoord komt aan na wegvallen', 15000)

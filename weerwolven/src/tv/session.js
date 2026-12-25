@@ -19,10 +19,12 @@ export function savedGame() {
 }
 
 export function createSession({ connect, saved, onChange }) {
-  let state = saved ? saved.state : createGame(newCode())
+  let state = createGame(newCode())
+  // A game saved by an older version may miss newer fields.
+  if (saved) state = { ...state, ...saved.state, settings: { ...state.settings, ...saved.state.settings } }
   const keys = saved ? saved.keys : newKeys()
   const sound = createSound()
-  const ui = { line: '', name: null, online: false, playing: 0 }
+  const ui = { line: '', name: null, online: false, revealed: 0 }
   let host
   let running = 0 // id of the step the narrator is telling
   let runToken = 0
@@ -48,8 +50,10 @@ export function createSession({ connect, saved, onChange }) {
     if (state.phase === 'lobby' && state.players.length > people) sound.effect('deur')
     after()
   }
+  const greeted = new Set()
   function after() {
     if (closed) return
+    for (const p of state.players) if (!greeted.has(p.name)) { greeted.add(p.name); sound.preloadName(p.name) }
     save()
     if (host) host.changed()
     sync()
@@ -83,12 +87,14 @@ export function createSession({ connect, saved, onChange }) {
   async function tell(step, token) {
     ui.line = ''
     ui.name = null
+    ui.revealed = 0
     ui.scene = step.scene || step.kind
     const wasNight = ui.night
     ui.night = state.night
     if (wasNight && !state.night) sound.effect('klok')
+    if (ui.scene === 'overleg') sound.effect('vogels')
     sound.setNight(state.night)
-    const fx = { wolf: 'dreun', gif: 'dreun', galg: 'dreun', schot: 'schot', liefde: 'hartslag' }[step.cause] || { wolven: 'huil', winst: 'winst', geliefden: 'hartslag' }[ui.scene]
+    const fx = { wolf: 'dreun', gif: 'dreun', galg: 'dreun', schot: 'schot', liefde: 'hartslag' }[step.cause] || { wolven: 'huil', winst: 'winst', geliefden: 'hartslag', uitslag: 'roffel' }[ui.scene]
     if (fx) sound.effect(fx)
     emit()
     await rest(fx ? 1100 : 350, token)
@@ -106,6 +112,15 @@ export function createSession({ connect, saved, onChange }) {
         await sound.speak(ref)
       }
       await rest(320, token)
+    }
+    // The votes turn over one by one; a big village goes a little faster.
+    const pace = step.reveal ? Math.max(450, Math.min(1100, 9000 / step.reveal.length)) : 0
+    for (const _ of step.reveal || []) {
+      if (!live(token)) return
+      ui.revealed += 1
+      sound.effect('klop')
+      emit()
+      await rest(pace, token)
     }
     await rest(step.gap || 0, token)
     if (live(token)) send({ t: 'narrated', step: step.id })
@@ -137,9 +152,11 @@ export function createSession({ connect, saved, onChange }) {
     if (q && q.deadline && !state.paused) {
       const left = Math.ceil((q.deadline - io.now()) / 1000)
       if (q.kind === 'overleg' && left === 30 && q.ms > 60000 && warned !== q.id) { warned = q.id; sound.speak('halveMinuut.0') }
-      if (!state.night && left <= 5 && left > 0 && left !== lastTick) sound.effect('tik')
-      lastTick = left
-      emit()
+      if (left !== lastTick) {
+        if (!state.night && left <= 5 && left > 0) sound.effect('tik')
+        lastTick = left
+        emit()
+      }
     }
   }, 250)
 
@@ -166,7 +183,7 @@ export function createSession({ connect, saved, onChange }) {
   }
   open()
 
-  sound.preload(Object.keys(LINES).flatMap((k) => LINES[k].map((_, i) => `${k}.${i}`)).slice(0, 14))
+  sound.preload(Object.keys(LINES).flatMap((k) => LINES[k].map((_, i) => `${k}.${i}`)))
   if (state.phase === 'lobby') { ui.line = 'welkom.0'; if (!saved) setTimeout(() => !closed && state.phase === 'lobby' && sound.speak('welkom.0'), 700) }
   if (state.phase !== 'game') emit()
   else after()
